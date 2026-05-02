@@ -251,6 +251,7 @@ private fun EditModeContent(
     var locationExpanded by remember { mutableStateOf(false) }
     var showAddLocationDialog by remember { mutableStateOf(false) }
     var toxicityExpanded by remember { mutableStateOf(false) }
+    var showSuggestions by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     Text("Photos", style = MaterialTheme.typography.labelLarge)
@@ -288,12 +289,15 @@ private fun EditModeContent(
         }
     }
 
-    // Common name with autocomplete + Wikipedia search
+    // Common name with autocomplete suggestions + Wikipedia search
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = viewModel.commonName,
-                onValueChange = { viewModel.onCommonNameChanged(it) },
+                onValueChange = {
+                    viewModel.onCommonNameChanged(it)
+                    showSuggestions = true
+                },
                 label = { Text("Common Name *") },
                 modifier = Modifier.weight(1f),
                 singleLine = true,
@@ -311,8 +315,8 @@ private fun EditModeContent(
             }
         }
         DropdownMenu(
-            expanded = speciesSuggestions.isNotEmpty() && viewModel.commonName.length >= 2,
-            onDismissRequest = { viewModel.onCommonNameChanged(viewModel.commonName) }
+            expanded = showSuggestions && speciesSuggestions.isNotEmpty() && viewModel.commonName.length >= 2,
+            onDismissRequest = { showSuggestions = false }
         ) {
             speciesSuggestions.take(5).forEach { species ->
                 DropdownMenuItem(
@@ -323,7 +327,10 @@ private fun EditModeContent(
                                 fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
-                    onClick = { viewModel.selectSpecies(species) }
+                    onClick = {
+                        viewModel.selectSpecies(species)
+                        showSuggestions = false
+                    }
                 )
             }
         }
@@ -363,9 +370,10 @@ private fun EditModeContent(
         }
     }
 
-    // Local names display
-    if (viewModel.fetchedLocalNames.isNotEmpty()) {
-        LocalNamesSection(viewModel.fetchedLocalNames)
+    // Local names display (non-English)
+    val nonEnglishNames = viewModel.fetchedLocalNames.filterKeys { it != "en" }
+    if (nonEnglishNames.isNotEmpty()) {
+        LocalNamesSection(nonEnglishNames)
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -543,8 +551,10 @@ private fun ReadOnlyContent(
 
     Text(species.scientificName, style = MaterialTheme.typography.headlineSmall, fontStyle = FontStyle.Italic)
     Text(species.commonName, style = MaterialTheme.typography.titleLarge)
-    species.localNames["de"]?.let {
-        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+    val nonEnglishNames = species.localNames.filterKeys { it != "en" }
+    if (nonEnglishNames.isNotEmpty()) {
+        LocalNamesSection(nonEnglishNames)
     }
 
     Spacer(Modifier.height(4.dp))
@@ -560,10 +570,6 @@ private fun ReadOnlyContent(
     plant.lastRepottedAt?.let { InfoRow("Last Repotted", dateFormat.format(Date(it))) }
     plant.lastWateredAt?.let { InfoRow("Last Watered", dateFormat.format(Date(it))) }
     plant.lastFertilizedAt?.let { InfoRow("Last Fertilized", dateFormat.format(Date(it))) }
-
-    if (species.localNames.size > 1 || (species.localNames.size == 1 && !species.localNames.containsKey("de"))) {
-        LocalNamesSection(species.localNames)
-    }
 
     plant.notes?.let {
         Spacer(Modifier.height(4.dp))
