@@ -88,6 +88,10 @@ class PlantRepository(db: PlantDatabase) {
         measurementDao.deleteMeasurement(measurement)
     }
 
+    suspend fun deleteWateringEvent(event: WateringEvent) {
+        wateringEventDao.deleteEvent(event)
+    }
+
     suspend fun addPhoto(photo: PlantPhoto): Long {
         return plantDao.insertPhoto(photo)
     }

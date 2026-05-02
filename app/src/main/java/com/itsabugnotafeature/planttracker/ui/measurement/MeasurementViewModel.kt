@@ -25,7 +25,24 @@ class MeasurementViewModel(
     var soilTemperature by mutableStateOf("")
     var notes by mutableStateOf("")
 
+    var showEmptyError by mutableStateOf(false)
+        private set
+
+    val hasAnyValue: Boolean get() =
+        soilMoisture.toFloatOrNull() != null ||
+        light.toFloatOrNull() != null ||
+        ph.toFloatOrNull() != null ||
+        height.toFloatOrNull() != null ||
+        airTemperature.toFloatOrNull() != null ||
+        soilTemperature.toFloatOrNull() != null ||
+        notes.isNotBlank()
+
     fun save(onSaved: () -> Unit) {
+        if (!hasAnyValue) {
+            showEmptyError = true
+            return
+        }
+        showEmptyError = false
         viewModelScope.launch {
             val measurement = Measurement(
                 plantId = plantId,

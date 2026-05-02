@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.0] - 2026-05-02
+
+### Bug fixes and UX polish
+**LLM Instructions**: (1) Measurement validation: add `hasAnyValue` check in `MeasurementViewModel.save()` — if all numeric fields are null and notes is blank, set `showEmptyError = true` and return early; show snackbar via `LaunchedEffect` in `MeasurementScreen`. (2) Timeline delete for all entries: add `@Delete` to `WateringEventDao`, `deleteWateringEvent` to repository and ViewModel; change `WateringTimelineEntry` to hold `val event: WateringEvent`; make all timeline cards clickable (not just measurements) to reveal delete button; dispatch to appropriate delete callback via `when(entry)`. (3) Quick photo add from read-only detail screen: pass `onAddPhotos` callback to `ReadOnlyContent`; add an `AddAPhoto` box next to photo row in read-only mode (not shown for archived plants). (4) Fertilize long-press fill animation: replace `combinedClickable` with `Modifier.pointerInput` using `awaitFirstDown`/`waitForUpOrCancellation`; animate `Animatable` from 0→1 over 600ms via `tween`; draw fill overlay with `drawBehind` (rect from bottom up clipped by `CircleShape`); if animation completes before release → fertilize + haptic; if released early → water + haptic; consume pointer events to prevent card click propagation. Add fertilization cooldown identical to water cooldown (10 min, `LaunchedEffect` on `lastFertilizedAt`). Show both-cooldown check icon only when both are active. Card status text now combines watered and fertilized info ("Watered today · Fed 3d ago").
+
 ## [0.3.0] - 2026-05-02
 
 ### Quality of life improvements

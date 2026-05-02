@@ -1,6 +1,7 @@
 package com.itsabugnotafeature.planttracker.data.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
@@ -13,4 +14,7 @@ interface WateringEventDao {
 
     @Insert
     suspend fun insertEvent(event: WateringEvent): Long
+
+    @Delete
+    suspend fun deleteEvent(event: WateringEvent)
 }

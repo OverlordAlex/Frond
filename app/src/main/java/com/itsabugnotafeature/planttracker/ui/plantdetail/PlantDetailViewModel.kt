@@ -127,6 +127,10 @@ class PlantDetailViewModel(
         viewModelScope.launch { repository.deleteMeasurement(measurement) }
     }
 
+    fun deleteWateringEvent(event: WateringEvent) {
+        viewModelScope.launch { repository.deleteWateringEvent(event) }
+    }
+
     fun savePlant(onSaved: () -> Unit) {
         if (scientificName.isBlank() || commonName.isBlank()) {
             showValidationErrors = true

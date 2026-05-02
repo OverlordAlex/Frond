@@ -181,7 +181,13 @@ fun PlantDetailScreen(
                     wateringEvents = wateringEvents,
                     isArchived = viewModel.isArchived,
                     onMeasurements = { plantWithPhotos?.plant?.id?.let { onNavigateToMeasurements(it) } },
-                    onDeleteMeasurement = { viewModel.deleteMeasurement(it) }
+                    onDeleteMeasurement = { viewModel.deleteMeasurement(it) },
+                    onDeleteWateringEvent = { viewModel.deleteWateringEvent(it) },
+                    onAddPhotos = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
                 )
             }
         }
@@ -333,6 +339,7 @@ private fun EditModeContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReadOnlyContent(
     plantWithPhotos: com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos?,
@@ -341,18 +348,29 @@ private fun ReadOnlyContent(
     wateringEvents: List<WateringEvent>,
     isArchived: Boolean,
     onMeasurements: () -> Unit,
-    onDeleteMeasurement: (Measurement) -> Unit
+    onDeleteMeasurement: (Measurement) -> Unit,
+    onDeleteWateringEvent: (WateringEvent) -> Unit,
+    onAddPhotos: () -> Unit
 ) {
     val plant = plantWithPhotos?.plant ?: return
     val photos = plantWithPhotos.photos
     val dateFormat = remember { SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()) }
 
-    if (photos.isNotEmpty()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    if (photos.isNotEmpty() || !isArchived) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             photos.take(4).forEach { photo ->
                 AsyncImage(model = File(photo.uri), contentDescription = null,
                     modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)),
                     contentScale = ContentScale.Crop)
+            }
+            if (!isArchived) {
+                Box(modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(onClick = onAddPhotos),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.AddAPhoto, contentDescription = "Add photos",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
@@ -411,7 +429,7 @@ private fun ReadOnlyContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         timeline.forEach { entry ->
-            TimelineItem(entry, dateFormat, onDeleteMeasurement)
+            TimelineItem(entry, dateFormat, onDeleteMeasurement, onDeleteWateringEvent)
         }
     }
 }
@@ -437,11 +455,11 @@ private class MeasurementTimelineEntry(val measurement: Measurement) : TimelineE
     measurement.notes?.let { parts.add(it) }
     append(parts.joinToString(" · "))
 })
-private class WateringTimelineEntry(e: WateringEvent) : TimelineEntry(e.timestamp,
-    when (e.type) {
+private class WateringTimelineEntry(val event: WateringEvent) : TimelineEntry(event.timestamp,
+    when (event.type) {
         WateringEvent.TYPE_WATERED -> "Watered"
         WateringEvent.TYPE_FERTILIZED -> "Fertilized"
-        else -> e.type
+        else -> event.type
     }
 )
 
@@ -456,31 +474,32 @@ private fun buildTimeline(measurements: List<Measurement>, wateringEvents: List<
 private fun TimelineItem(
     entry: TimelineEntry,
     dateFormat: SimpleDateFormat,
-    onDeleteMeasurement: (Measurement) -> Unit
+    onDeleteMeasurement: (Measurement) -> Unit,
+    onDeleteWateringEvent: (WateringEvent) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val isMeasurement = entry is MeasurementTimelineEntry
 
     Card(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
-        .then(if (isMeasurement) Modifier.clickable { expanded = !expanded } else Modifier)) {
+        .clickable { expanded = !expanded }) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(dateFormat.format(Date(entry.timestamp)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(entry.text, style = MaterialTheme.typography.bodyMedium)
-            if (isMeasurement) {
-                AnimatedVisibility(visible = expanded) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = {
-                            onDeleteMeasurement((entry as MeasurementTimelineEntry).measurement)
-                            expanded = false
-                        }) {
-                            Icon(Icons.Default.Delete, contentDescription = null,
-                                modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
-                            Spacer(Modifier.width(4.dp))
-                            Text("Delete", color = MaterialTheme.colorScheme.error)
+            AnimatedVisibility(visible = expanded) {
+                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = {
+                        when (entry) {
+                            is MeasurementTimelineEntry -> onDeleteMeasurement(entry.measurement)
+                            is WateringTimelineEntry -> onDeleteWateringEvent(entry.event)
                         }
+                        expanded = false
+                    }) {
+                        Icon(Icons.Default.Delete, contentDescription = null,
+                            modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

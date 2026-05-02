@@ -2,10 +2,12 @@ package com.itsabugnotafeature.planttracker.ui.plantlist
 
 import android.graphics.ColorMatrix
 import android.graphics.RenderEffect
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,13 +44,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontStyle
@@ -59,12 +66,14 @@ import coil3.compose.AsyncImage
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
 import com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private const val WATER_COOLDOWN_MS = 10 * 60 * 1000L
+private const val COOLDOWN_MS = 10 * 60 * 1000L
+private const val LONG_PRESS_FILL_MS = 600
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,7 +151,6 @@ fun PlantListScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ActivePlantCard(
     plantWithPhotos: PlantWithPhotos,
@@ -152,20 +160,35 @@ private fun ActivePlantCard(
 ) {
     val plant = plantWithPhotos.plant
     val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
 
-    var isOnCooldown by remember { mutableStateOf(false) }
+    var isWaterCooldown by remember { mutableStateOf(false) }
     LaunchedEffect(plant.lastWateredAt) {
-        plant.lastWateredAt?.let { lastWatered ->
-            val remaining = (lastWatered + WATER_COOLDOWN_MS) - System.currentTimeMillis()
-            if (remaining > 0) {
-                isOnCooldown = true
-                delay(remaining)
-                isOnCooldown = false
-            } else {
-                isOnCooldown = false
-            }
+        plant.lastWateredAt?.let { ts ->
+            val remaining = (ts + COOLDOWN_MS) - System.currentTimeMillis()
+            if (remaining > 0) { isWaterCooldown = true; delay(remaining); isWaterCooldown = false }
+            else isWaterCooldown = false
         }
     }
+
+    var isFertCooldown by remember { mutableStateOf(false) }
+    LaunchedEffect(plant.lastFertilizedAt) {
+        plant.lastFertilizedAt?.let { ts ->
+            val remaining = (ts + COOLDOWN_MS) - System.currentTimeMillis()
+            if (remaining > 0) { isFertCooldown = true; delay(remaining); isFertCooldown = false }
+            else isFertCooldown = false
+        }
+    }
+
+    val fillProgress = remember { Animatable(0f) }
+    var didFertilize by remember { mutableStateOf(false) }
+
+    val containerColor = MaterialTheme.colorScheme.primaryContainer
+    val cooldownColor = MaterialTheme.colorScheme.secondaryContainer
+    val fillColor = MaterialTheme.colorScheme.tertiary
+    val iconTint = MaterialTheme.colorScheme.onPrimaryContainer
+    val cooldownIconTint = MaterialTheme.colorScheme.onSecondaryContainer
+    val showCheck = isWaterCooldown && isFertCooldown
 
     Card(
         modifier = Modifier
@@ -187,17 +210,32 @@ private fun ActivePlantCard(
                     fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(plant.commonName, style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+
                 val daysSinceWatered = plant.lastWateredAt?.let {
                     ((System.currentTimeMillis() - it) / (1000L * 60 * 60 * 24)).toInt()
                 }
+                val daysSinceFertilized = plant.lastFertilizedAt?.let {
+                    ((System.currentTimeMillis() - it) / (1000L * 60 * 60 * 24)).toInt()
+                }
+
+                val waterText = when {
+                    daysSinceWatered == null -> "Never watered"
+                    daysSinceWatered == 0 -> "Watered today"
+                    daysSinceWatered == 1 -> "Watered yesterday"
+                    else -> "Watered $daysSinceWatered days ago"
+                }
+                val fertText = when {
+                    daysSinceFertilized == null -> null
+                    daysSinceFertilized == 0 -> "Fed today"
+                    daysSinceFertilized == 1 -> "Fed yesterday"
+                    else -> "Fed ${daysSinceFertilized}d ago"
+                }
+                val statusText = if (fertText != null) "$waterText · $fertText" else waterText
+
                 Text(
-                    text = when {
-                        daysSinceWatered == null -> "Never watered"
-                        daysSinceWatered == 0 -> "Watered today"
-                        daysSinceWatered == 1 -> "Watered yesterday"
-                        else -> "Watered $daysSinceWatered days ago"
-                    },
+                    text = statusText,
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = when {
                         daysSinceWatered == null || daysSinceWatered > 7 -> MaterialTheme.colorScheme.error
                         daysSinceWatered > 3 -> MaterialTheme.colorScheme.tertiary
@@ -209,30 +247,55 @@ private fun ActivePlantCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .combinedClickable(
-                        onClick = {
-                            if (!isOnCooldown) {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onWater()
-                            }
-                        },
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onFertilize()
+                    .background(if (showCheck) cooldownColor else containerColor)
+                    .drawBehind {
+                        if (fillProgress.value > 0f) {
+                            val fillHeight = size.height * fillProgress.value
+                            drawRect(
+                                color = fillColor,
+                                topLeft = Offset(0f, size.height - fillHeight),
+                                size = Size(size.width, fillHeight)
+                            )
                         }
-                    )
-                    .background(
-                        if (isOnCooldown) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.primaryContainer
-                    )
-                    .padding(10.dp)
+                    }
+                    .pointerInput(isWaterCooldown, isFertCooldown) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                down.consume()
+                                didFertilize = false
+
+                                val fillJob = scope.launch {
+                                    fillProgress.snapTo(0f)
+                                    fillProgress.animateTo(1f, tween(LONG_PRESS_FILL_MS))
+                                    if (!isFertCooldown) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onFertilize()
+                                        didFertilize = true
+                                    }
+                                }
+
+                                val up = waitForUpOrCancellation()
+                                up?.consume()
+                                fillJob.cancel()
+
+                                if (up != null && !didFertilize && !isWaterCooldown) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    onWater()
+                                }
+
+                                scope.launch { fillProgress.animateTo(0f, tween(200)) }
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (isOnCooldown) Icons.Default.Check else Icons.Default.WaterDrop,
-                    contentDescription = if (isOnCooldown) "Recently watered" else "Water (long-press to fertilize)",
-                    tint = if (isOnCooldown) MaterialTheme.colorScheme.onSecondaryContainer
-                           else MaterialTheme.colorScheme.onPrimaryContainer
+                    imageVector = if (showCheck) Icons.Default.Check else Icons.Default.WaterDrop,
+                    contentDescription = if (showCheck) "On cooldown" else "Tap to water, hold to fertilize",
+                    tint = if (showCheck) cooldownIconTint else iconTint
                 )
             }
         }
