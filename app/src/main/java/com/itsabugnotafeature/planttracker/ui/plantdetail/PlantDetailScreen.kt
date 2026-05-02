@@ -105,6 +105,7 @@ fun PlantDetailScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showArchiveDialog by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
@@ -136,6 +137,7 @@ fun PlantDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = {
                         if (viewModel.isEditing && !viewModel.isNewPlant) viewModel.cancelEditing()
+                        else if (viewModel.isNewPlant && viewModel.hasUnsavedData) showDiscardDialog = true
                         else onNavigateBack()
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -207,6 +209,22 @@ fun PlantDetailScreen(
             onConfirm = { reason, cause ->
                 viewModel.archivePlant(reason, cause) { onNavigateBack() }
                 showArchiveDialog = false
+            }
+        )
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text("Discard changes?") },
+            text = { Text("You have unsaved plant details. Going back will discard them.") },
+            confirmButton = {
+                TextButton(onClick = { showDiscardDialog = false; onNavigateBack() }) {
+                    Text("Discard")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) { Text("Keep editing") }
             }
         )
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.0] - 2026-05-02
+
+### Discard confirmation for new plant, fix brown colors to green
+**LLM Instructions**: (1) In `PlantDetailViewModel`, add `hasUnsavedData: Boolean` computed property that returns true if any form field is non-blank, a location is selected, or pending photos exist. (2) In `PlantDetailScreen`, add `showDiscardDialog` state. In the back button handler, when `isNewPlant && hasUnsavedData`, show the dialog instead of navigating back. The dialog has "Discard" (navigates back) and "Keep editing" (dismisses). (3) Replace all brown colors in the theme with teal-green: rename `EarthBrown`→`TealGreen` (0xFF009688), `EarthBrownContainer`→`TealGreenContainer` (0xFFB2DFDB), `DarkBrown80`→`DarkTeal80` (0xFF80CBC4). Update `DarkColorScheme` and `LightColorScheme` tertiary slots with matching teal-green values (`onTertiary`, `tertiaryContainer`, `onTertiaryContainer`). This fixes the fertilize fill animation color and the "days since watered > 3" warning text to be teal-green instead of brown.
+
 ## [0.7.0] - 2026-05-02
 
 ### Replace ML Kit with Wikidata lookup, fix Wikipedia verify link

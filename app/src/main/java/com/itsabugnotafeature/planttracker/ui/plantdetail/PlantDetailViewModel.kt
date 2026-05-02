@@ -84,6 +84,12 @@ class PlantDetailViewModel(
 
     val isArchived: Boolean get() = plantWithPhotos.value?.plant?.archivedAt != null
 
+    val hasUnsavedData: Boolean get() =
+        scientificName.isNotBlank() || commonName.isNotBlank() || localName.isNotBlank() ||
+        selectedLocationId != null || soilType.isNotBlank() || notes.isNotBlank() ||
+        potDiameterCm.isNotBlank() || potDepthCm.isNotBlank() ||
+        outerPotDescription.isNotBlank() || _pendingPhotoPaths.isNotEmpty()
+
     init {
         if (!isNewPlant) {
             viewModelScope.launch {
