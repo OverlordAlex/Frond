@@ -1,5 +1,6 @@
 package com.itsabugnotafeature.planttracker.ui.plantdetail
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -27,24 +28,23 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.AlertDialog
-import android.content.Intent
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -90,6 +91,14 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private val DISPLAY_LANGUAGES = mapOf(
+    "de" to "German", "fr" to "French", "es" to "Spanish", "it" to "Italian",
+    "pt" to "Portuguese", "nl" to "Dutch", "pl" to "Polish", "cs" to "Czech",
+    "ja" to "Japanese", "zh" to "Chinese", "ko" to "Korean", "ru" to "Russian",
+    "ar" to "Arabic", "sv" to "Swedish", "da" to "Danish", "fi" to "Finnish",
+    "nb" to "Norwegian", "hu" to "Hungarian", "tr" to "Turkish"
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -123,7 +132,7 @@ fun PlantDetailScreen(
     val title = when {
         viewModel.isNewPlant -> "New Plant"
         viewModel.isEditing -> "Edit Plant"
-        else -> plantWithPhotos?.plant?.commonName ?: "Plant"
+        else -> plantWithPhotos?.species?.commonName ?: "Plant"
     }
 
     Scaffold(
@@ -238,9 +247,11 @@ private fun EditModeContent(
     onAddPhotos: () -> Unit
 ) {
     val locations by viewModel.locations.collectAsState()
+    val speciesSuggestions by viewModel.speciesSuggestions.collectAsState()
     var locationExpanded by remember { mutableStateOf(false) }
     var showAddLocationDialog by remember { mutableStateOf(false) }
     var toxicityExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Text("Photos", style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -277,28 +288,48 @@ private fun EditModeContent(
         }
     }
 
-    val context = LocalContext.current
-
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = viewModel.commonName, onValueChange = { viewModel.commonName = it },
-            label = { Text("Common Name *") }, modifier = Modifier.weight(1f), singleLine = true,
-            isError = viewModel.showValidationErrors && viewModel.commonName.isBlank(),
-            supportingText = if (viewModel.showValidationErrors && viewModel.commonName.isBlank())
-                {{ Text("Required") }} else null
-        )
-        if (viewModel.isLookingUp) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp).align(Alignment.CenterVertically),
-                strokeWidth = 2.dp)
-        } else {
-            IconButton(onClick = { viewModel.lookupLocalName() },
-                modifier = Modifier.align(Alignment.CenterVertically),
-                enabled = viewModel.scientificName.isNotBlank()) {
-                Icon(Icons.Default.Translate, contentDescription = "Look up German name via Wikidata")
+    // Common name with autocomplete + Wikipedia search
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = viewModel.commonName,
+                onValueChange = { viewModel.onCommonNameChanged(it) },
+                label = { Text("Common Name *") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                isError = viewModel.showValidationErrors && viewModel.commonName.isBlank(),
+                supportingText = if (viewModel.showValidationErrors && viewModel.commonName.isBlank())
+                    {{ Text("Required") }} else null
+            )
+            IconButton(onClick = {
+                val query = java.net.URLEncoder.encode(
+                    viewModel.commonName.ifBlank { "plant" } + " plant scientific name", "UTF-8")
+                context.startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://en.wikipedia.org/w/index.php?search=$query")))
+            }, modifier = Modifier.align(Alignment.CenterVertically)) {
+                Icon(Icons.Default.TravelExplore, contentDescription = "Look up scientific name")
+            }
+        }
+        DropdownMenu(
+            expanded = speciesSuggestions.isNotEmpty() && viewModel.commonName.length >= 2,
+            onDismissRequest = { viewModel.onCommonNameChanged(viewModel.commonName) }
+        ) {
+            speciesSuggestions.take(5).forEach { species ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(species.commonName, style = MaterialTheme.typography.bodyMedium)
+                            Text(species.scientificName, style = MaterialTheme.typography.bodySmall,
+                                fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    onClick = { viewModel.selectSpecies(species) }
+                )
             }
         }
     }
 
+    // Scientific name with Wikidata local name lookup
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = viewModel.scientificName, onValueChange = { viewModel.scientificName = it },
@@ -307,13 +338,15 @@ private fun EditModeContent(
             supportingText = if (viewModel.showValidationErrors && viewModel.scientificName.isBlank())
                 {{ Text("Required") }} else null
         )
-        IconButton(onClick = {
-            val query = java.net.URLEncoder.encode(
-                viewModel.commonName.ifBlank { "plant" } + " plant scientific name", "UTF-8")
-            context.startActivity(Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://en.wikipedia.org/w/index.php?search=$query")))
-        }, modifier = Modifier.align(Alignment.CenterVertically)) {
-            Icon(Icons.Default.TravelExplore, contentDescription = "Look up scientific name")
+        if (viewModel.isLookingUp) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp).align(Alignment.CenterVertically),
+                strokeWidth = 2.dp)
+        } else {
+            IconButton(onClick = { viewModel.lookupLocalNames() },
+                modifier = Modifier.align(Alignment.CenterVertically),
+                enabled = viewModel.scientificName.isNotBlank()) {
+                Icon(Icons.Default.Translate, contentDescription = "Fetch local names from Wikidata")
+            }
         }
     }
     if (viewModel.scientificName.isNotBlank()) {
@@ -330,10 +363,10 @@ private fun EditModeContent(
         }
     }
 
-    OutlinedTextField(
-        value = viewModel.localName, onValueChange = { viewModel.localName = it },
-        label = { Text("Local Name / Translation") }, modifier = Modifier.fillMaxWidth(), singleLine = true
-    )
+    // Local names display
+    if (viewModel.fetchedLocalNames.isNotEmpty()) {
+        LocalNamesSection(viewModel.fetchedLocalNames)
+    }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         ExposedDropdownMenuBox(expanded = locationExpanded,
@@ -435,6 +468,42 @@ private fun EditModeContent(
     }
 }
 
+@Composable
+private fun LocalNamesSection(localNames: Map<String, String>) {
+    val germanName = localNames["de"]
+    val otherNames = localNames.filterKeys { it != "en" && it != "de" }
+    var showAll by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("Local Names", style = MaterialTheme.typography.labelLarge)
+        germanName?.let {
+            Row {
+                Text("German: ", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (otherNames.isNotEmpty()) {
+            TextButton(onClick = { showAll = !showAll }) {
+                Text(if (showAll) "Hide other languages" else "Show ${otherNames.size} more languages")
+            }
+            AnimatedVisibility(visible = showAll) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    otherNames.entries.sortedBy { DISPLAY_LANGUAGES[it.key] ?: it.key }.forEach { (lang, name) ->
+                        Row {
+                            Text("${DISPLAY_LANGUAGES[lang] ?: lang}: ",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(80.dp))
+                            Text(name, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReadOnlyContent(
@@ -449,6 +518,7 @@ private fun ReadOnlyContent(
     onAddPhotos: () -> Unit
 ) {
     val plant = plantWithPhotos?.plant ?: return
+    val species = plantWithPhotos.species
     val photos = plantWithPhotos.photos
     val dateFormat = remember { SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()) }
 
@@ -471,9 +541,9 @@ private fun ReadOnlyContent(
         }
     }
 
-    Text(plant.scientificName, style = MaterialTheme.typography.headlineSmall, fontStyle = FontStyle.Italic)
-    Text(plant.commonName, style = MaterialTheme.typography.titleLarge)
-    plant.localName?.let {
+    Text(species.scientificName, style = MaterialTheme.typography.headlineSmall, fontStyle = FontStyle.Italic)
+    Text(species.commonName, style = MaterialTheme.typography.titleLarge)
+    species.localNames["de"]?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
@@ -481,7 +551,7 @@ private fun ReadOnlyContent(
 
     InfoRow("Location", locationName ?: "—")
     InfoRow("Soil Type", plant.soilType ?: "—")
-    InfoRow("Toxicity", plant.toxicity?.let {
+    InfoRow("Toxicity", species.toxicity?.let {
         Toxicity.fromDbValue(it).let { tox -> stringResource(tox.labelResId) }
     } ?: "—")
     InfoRow("Pot Diameter", plant.potDiameterCm?.let { "${it} cm" } ?: "—")
@@ -490,6 +560,11 @@ private fun ReadOnlyContent(
     plant.lastRepottedAt?.let { InfoRow("Last Repotted", dateFormat.format(Date(it))) }
     plant.lastWateredAt?.let { InfoRow("Last Watered", dateFormat.format(Date(it))) }
     plant.lastFertilizedAt?.let { InfoRow("Last Fertilized", dateFormat.format(Date(it))) }
+
+    if (species.localNames.size > 1 || (species.localNames.size == 1 && !species.localNames.containsKey("de"))) {
+        LocalNamesSection(species.localNames)
+    }
+
     plant.notes?.let {
         Spacer(Modifier.height(4.dp))
         Text("Notes", style = MaterialTheme.typography.labelLarge)

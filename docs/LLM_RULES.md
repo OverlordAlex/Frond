@@ -16,10 +16,14 @@
 - Audit all data mutations through repository
 
 ## Data & Consistency Rules
+- Species data (scientific name, common name, toxicity, local names) is shared via the `Species` table — multiple plants reference the same species
+- Plant-specific data (location, soil, pot, watering, archival) stays on the `Plant` table
 - Watering/fertilization events are per-plant data, tracked in their own table — NOT in the audit log
 - Audit log is for macro/lifecycle events only (plant created, updated, archived, measurement added)
 - Toxicity is an enum stored as its name in the DB; display via string resources for translation support
-- Deleting a watering/fertilization event must recalculate the plant's lastWateredAt/lastFertilizedAt from remaining events (query latest, or null if none remain)
+- Deleting a watering/fertilization event must recalculate the plant's lastWateredAt/lastFertilizedAt from remaining events
 - When pot dimensions change during edit, auto-update lastRepottedAt to current time
-- Photos are copied to internal storage to decouple from gallery; photo URIs in DB reference internal paths
-- Wikidata lookup uses scientific name as the query key (not common name) for accurate results
+- Photos are copied to internal storage; photo URIs in DB reference internal paths
+- Wikidata lookup uses scientific name as query key; fetches ALL language labels and stores as Map on Species
+- Species are seeded from bundled `assets/houseplants.json` on first launch (when table is empty)
+- `findOrCreateSpecies` deduplicates by scientific name and merges local names

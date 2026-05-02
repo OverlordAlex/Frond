@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PlantDao {
     @Transaction
-    @Query("SELECT * FROM plants WHERE archivedAt IS NULL ORDER BY commonName ASC")
+    @Query("SELECT * FROM plants WHERE archivedAt IS NULL ORDER BY createdAt DESC")
     fun getActivePlantsWithPhotos(): Flow<List<PlantWithPhotos>>
 
     @Transaction

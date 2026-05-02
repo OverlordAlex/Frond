@@ -9,22 +9,25 @@ import androidx.room.PrimaryKey
     tableName = "plants",
     foreignKeys = [
         ForeignKey(
+            entity = Species::class,
+            parentColumns = ["id"],
+            childColumns = ["speciesId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
             entity = Location::class,
             parentColumns = ["id"],
             childColumns = ["locationId"],
             onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index("locationId")]
+    indices = [Index("speciesId"), Index("locationId")]
 )
 data class Plant(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val scientificName: String,
-    val commonName: String,
-    val localName: String? = null,
+    val speciesId: Long,
     val locationId: Long? = null,
     val soilType: String? = null,
-    val toxicity: String? = null,
     val potDiameterCm: Float? = null,
     val potDepthCm: Float? = null,
     val outerPotDescription: String? = null,

@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.itsabugnotafeature.planttracker.data.repository.PlantRepository
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class PlantListViewModel(private val repository: PlantRepository) : ViewModel() {
 
     val activePlants = repository.getActivePlantsWithPhotos()
+        .map { list -> list.sortedBy { it.species.commonName.lowercase() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val archivedPlants = repository.getArchivedPlantsWithPhotos()

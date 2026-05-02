@@ -30,9 +30,9 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -92,13 +92,13 @@ fun PlantListScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                ),
+                actions = {
+                    IconButton(onClick = onAddPlant) {
+                        Icon(Icons.Default.Add, contentDescription = "Add plant")
+                    }
+                }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddPlant) {
-                Icon(Icons.Default.Add, contentDescription = "Add plant")
-            }
         }
     ) { padding ->
         if (activePlants.isEmpty() && archivedPlants.isEmpty()) {
@@ -107,7 +107,7 @@ fun PlantListScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No plants yet.\nTap + to add your first plant!",
+                    text = "No plants yet.\nTap the + button to add your first plant!",
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -206,9 +206,9 @@ private fun ActivePlantCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(plant.scientificName, style = MaterialTheme.typography.titleMedium,
+                Text(plantWithPhotos.species.scientificName, style = MaterialTheme.typography.titleMedium,
                     fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(plant.commonName, style = MaterialTheme.typography.bodyMedium,
+                Text(plantWithPhotos.species.commonName, style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
 
                 val daysSinceWatered = plant.lastWateredAt?.let {
@@ -334,9 +334,9 @@ private fun ArchivedPlantCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(plant.scientificName, style = MaterialTheme.typography.titleMedium,
+                Text(plantWithPhotos.species.scientificName, style = MaterialTheme.typography.titleMedium,
                     fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(plant.commonName, style = MaterialTheme.typography.bodyMedium,
+                Text(plantWithPhotos.species.commonName, style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     text = plant.archivedAt?.let { "Removed ${dateFormat.format(Date(it))}" } ?: "Removed",

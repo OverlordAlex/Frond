@@ -11,16 +11,20 @@ import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.Plant
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
 import com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos
+import com.itsabugnotafeature.planttracker.data.entity.Species
 import com.itsabugnotafeature.planttracker.data.entity.Toxicity
 import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
 import com.itsabugnotafeature.planttracker.data.repository.PlantRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -64,12 +68,16 @@ class PlantDetailViewModel(
     val locations = repository.getLocations()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    var scientificName by mutableStateOf("")
+    // Species form fields
     var commonName by mutableStateOf("")
-    var localName by mutableStateOf("")
+    var scientificName by mutableStateOf("")
+    var selectedToxicity by mutableStateOf(Toxicity.UNKNOWN)
+    var fetchedLocalNames by mutableStateOf<Map<String, String>>(emptyMap())
+    private var selectedSpeciesId by mutableStateOf<Long?>(null)
+
+    // Plant form fields
     var selectedLocationId by mutableStateOf<Long?>(null)
     var soilType by mutableStateOf("")
-    var selectedToxicity by mutableStateOf(Toxicity.UNKNOWN)
     var potDiameterCm by mutableStateOf("")
     var potDepthCm by mutableStateOf("")
     var outerPotDescription by mutableStateOf("")
@@ -85,28 +93,55 @@ class PlantDetailViewModel(
     val isArchived: Boolean get() = plantWithPhotos.value?.plant?.archivedAt != null
 
     val hasUnsavedData: Boolean get() =
-        scientificName.isNotBlank() || commonName.isNotBlank() || localName.isNotBlank() ||
+        scientificName.isNotBlank() || commonName.isNotBlank() ||
         selectedLocationId != null || soilType.isNotBlank() || notes.isNotBlank() ||
         potDiameterCm.isNotBlank() || potDepthCm.isNotBlank() ||
         outerPotDescription.isNotBlank() || _pendingPhotoPaths.isNotEmpty()
+
+    // Species autocomplete
+    private val _commonNameQuery = MutableStateFlow("")
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val speciesSuggestions: StateFlow<List<Species>> = _commonNameQuery
+        .flatMapLatest { query ->
+            if (query.length >= 2) repository.searchSpecies(query) else flowOf(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun onCommonNameChanged(value: String) {
+        commonName = value
+        _commonNameQuery.value = value
+    }
+
+    fun selectSpecies(species: Species) {
+        selectedSpeciesId = species.id
+        commonName = species.commonName
+        scientificName = species.scientificName
+        selectedToxicity = Toxicity.fromDbValue(species.toxicity)
+        fetchedLocalNames = species.localNames
+        _commonNameQuery.value = ""
+    }
 
     init {
         if (!isNewPlant) {
             viewModelScope.launch {
                 plantWithPhotos.filterNotNull().first().let { pw ->
-                    prefillForm(pw.plant)
+                    prefillForm(pw)
                 }
             }
         }
     }
 
-    private fun prefillForm(plant: Plant) {
-        scientificName = plant.scientificName
-        commonName = plant.commonName
-        localName = plant.localName ?: ""
+    private fun prefillForm(pw: PlantWithPhotos) {
+        val plant = pw.plant
+        val species = pw.species
+        commonName = species.commonName
+        scientificName = species.scientificName
+        selectedToxicity = Toxicity.fromDbValue(species.toxicity)
+        fetchedLocalNames = species.localNames
+        selectedSpeciesId = species.id
         selectedLocationId = plant.locationId
         soilType = plant.soilType ?: ""
-        selectedToxicity = Toxicity.fromDbValue(plant.toxicity)
         potDiameterCm = plant.potDiameterCm?.toString() ?: ""
         potDepthCm = plant.potDepthCm?.toString() ?: ""
         outerPotDescription = plant.outerPotDescription ?: ""
@@ -115,7 +150,7 @@ class PlantDetailViewModel(
     }
 
     fun startEditing() {
-        plantWithPhotos.value?.let { prefillForm(it.plant) }
+        plantWithPhotos.value?.let { prefillForm(it) }
         showValidationErrors = false
         isEditing = true
     }
@@ -154,25 +189,30 @@ class PlantDetailViewModel(
         }
         showValidationErrors = false
         viewModelScope.launch {
+            val speciesId = repository.findOrCreateSpecies(
+                scientificName = scientificName,
+                commonName = commonName,
+                toxicity = selectedToxicity.name,
+                localNames = fetchedLocalNames
+            )
+
             val diameter = potDiameterCm.toFloatOrNull()
             val depth = potDepthCm.toFloatOrNull()
             var repottedAt = lastRepottedAt
+
             if (isNewPlant) {
                 if (diameter != null || depth != null) repottedAt = repottedAt ?: System.currentTimeMillis()
                 val plant = Plant(
-                    scientificName = scientificName.trim(),
-                    commonName = commonName.trim(),
-                    localName = localName.ifBlank { null },
+                    speciesId = speciesId,
                     locationId = selectedLocationId,
                     soilType = soilType.ifBlank { null },
-                    toxicity = selectedToxicity.name,
                     potDiameterCm = diameter,
                     potDepthCm = depth,
                     outerPotDescription = outerPotDescription.ifBlank { null },
                     lastRepottedAt = repottedAt,
                     notes = notes.ifBlank { null }
                 )
-                val newId = repository.addPlant(plant)
+                val newId = repository.addPlant(plant, "${scientificName.trim()} (${commonName.trim()})")
                 _pendingPhotoPaths.forEach { repository.addPhoto(PlantPhoto(plantId = newId, uri = it)) }
             } else {
                 val existing = plantWithPhotos.value?.plant ?: return@launch
@@ -181,12 +221,9 @@ class PlantDetailViewModel(
                     repottedAt = System.currentTimeMillis()
                 }
                 val updated = existing.copy(
-                    scientificName = scientificName.trim(),
-                    commonName = commonName.trim(),
-                    localName = localName.ifBlank { null },
+                    speciesId = speciesId,
                     locationId = selectedLocationId,
                     soilType = soilType.ifBlank { null },
-                    toxicity = selectedToxicity.name,
                     potDiameterCm = diameter,
                     potDepthCm = depth,
                     outerPotDescription = outerPotDescription.ifBlank { null },
@@ -202,13 +239,13 @@ class PlantDetailViewModel(
         }
     }
 
-    fun lookupLocalName() {
+    fun lookupLocalNames() {
         val name = scientificName.trim()
         if (name.isBlank()) return
         isLookingUp = true
         viewModelScope.launch {
             try {
-                val deLabel = withContext(Dispatchers.IO) {
+                val names = withContext(Dispatchers.IO) {
                     val encoded = URLEncoder.encode(name, "UTF-8")
                     val searchUrl = "https://www.wikidata.org/w/api.php" +
                         "?action=wbsearchentities&search=$encoded&language=en&format=json&type=item"
@@ -218,13 +255,22 @@ class PlantDetailViewModel(
                     val entityId = results.getJSONObject(0).getString("id")
 
                     val entityUrl = "https://www.wikidata.org/w/api.php" +
-                        "?action=wbgetentities&ids=$entityId&languages=de&props=labels&format=json"
+                        "?action=wbgetentities&ids=$entityId&props=labels&format=json"
                     val entityJson = JSONObject(URL(entityUrl).readText())
                     val labels = entityJson.getJSONObject("entities")
                         .getJSONObject(entityId).getJSONObject("labels")
-                    if (labels.has("de")) labels.getJSONObject("de").getString("value") else null
+                    val nameMap = mutableMapOf<String, String>()
+                    labels.keys().forEach { lang ->
+                        nameMap[lang] = labels.getJSONObject(lang).getString("value")
+                    }
+                    nameMap
                 }
-                if (deLabel != null) localName = deLabel
+                if (!names.isNullOrEmpty()) {
+                    fetchedLocalNames = names
+                    selectedSpeciesId?.let { id ->
+                        repository.updateSpeciesLocalNames(id, names)
+                    }
+                }
             } catch (_: Exception) {
             } finally {
                 isLookingUp = false

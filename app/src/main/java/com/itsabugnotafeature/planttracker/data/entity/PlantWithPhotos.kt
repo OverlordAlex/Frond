@@ -5,6 +5,8 @@ import androidx.room.Relation
 
 data class PlantWithPhotos(
     @Embedded val plant: Plant,
+    @Relation(parentColumn = "speciesId", entityColumn = "id")
+    val species: Species,
     @Relation(parentColumn = "id", entityColumn = "plantId")
     val photos: List<PlantPhoto>
 )

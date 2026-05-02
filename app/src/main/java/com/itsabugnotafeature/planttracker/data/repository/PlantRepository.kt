@@ -6,9 +6,11 @@ import com.itsabugnotafeature.planttracker.data.entity.Location
 import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.Plant
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
+import com.itsabugnotafeature.planttracker.data.entity.Species
 import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
 
 class PlantRepository(db: PlantDatabase) {
+    private val speciesDao = db.speciesDao()
     private val plantDao = db.plantDao()
     private val measurementDao = db.measurementDao()
     private val auditLogDao = db.auditLogDao()
@@ -22,11 +24,46 @@ class PlantRepository(db: PlantDatabase) {
     fun getWateringEvents(plantId: Long) = wateringEventDao.getEventsForPlant(plantId)
     fun getLocations() = plantDao.getAllLocations()
 
-    suspend fun addPlant(plant: Plant): Long {
+    fun searchSpecies(query: String) = speciesDao.searchByCommonName(query)
+    fun getAllSpecies() = speciesDao.getAll()
+
+    suspend fun findOrCreateSpecies(
+        scientificName: String,
+        commonName: String,
+        toxicity: String?,
+        localNames: Map<String, String>
+    ): Long {
+        val existing = speciesDao.getByScientificName(scientificName.trim())
+        return if (existing != null) {
+            val merged = if (localNames.isNotEmpty()) existing.localNames + localNames else existing.localNames
+            val updated = existing.copy(
+                commonName = commonName.trim(),
+                toxicity = toxicity,
+                localNames = merged
+            )
+            if (updated != existing) speciesDao.updateSpecies(updated)
+            existing.id
+        } else {
+            speciesDao.insertSpecies(
+                Species(
+                    scientificName = scientificName.trim(),
+                    commonName = commonName.trim(),
+                    toxicity = toxicity,
+                    localNames = localNames
+                )
+            )
+        }
+    }
+
+    suspend fun updateSpeciesLocalNames(speciesId: Long, localNames: Map<String, String>) {
+        val species = speciesDao.getById(speciesId) ?: return
+        speciesDao.updateSpecies(species.copy(localNames = species.localNames + localNames))
+    }
+
+    suspend fun addPlant(plant: Plant, speciesInfo: String): Long {
         val id = plantDao.insertPlant(plant)
         auditLogDao.insertAuditLog(
-            AuditLog(plantId = id, action = "PLANT_CREATED",
-                details = "${plant.scientificName} (${plant.commonName})")
+            AuditLog(plantId = id, action = "PLANT_CREATED", details = speciesInfo)
         )
         return id
     }
@@ -34,8 +71,7 @@ class PlantRepository(db: PlantDatabase) {
     suspend fun updatePlant(plant: Plant) {
         plantDao.updatePlant(plant.copy(updatedAt = System.currentTimeMillis()))
         auditLogDao.insertAuditLog(
-            AuditLog(plantId = plant.id, action = "PLANT_UPDATED",
-                details = "Updated ${plant.scientificName}")
+            AuditLog(plantId = plant.id, action = "PLANT_UPDATED")
         )
     }
 
@@ -107,6 +143,11 @@ class PlantRepository(db: PlantDatabase) {
 
     suspend fun addLocation(name: String): Long {
         return plantDao.insertLocation(Location(name = name))
+    }
+
+    suspend fun seedSpecies(speciesList: List<Species>) {
+        if (speciesDao.count() > 0) return
+        speciesList.forEach { speciesDao.insertSpecies(it) }
     }
 
     private fun buildMeasurementSummary(m: Measurement): String {
