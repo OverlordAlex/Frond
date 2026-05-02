@@ -44,7 +44,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -299,7 +298,7 @@ private fun EditModeContent(
     }
 
     // Common name with autocomplete suggestions + Wikipedia search
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = viewModel.commonName,
@@ -323,24 +322,30 @@ private fun EditModeContent(
                 Icon(Icons.Default.TravelExplore, contentDescription = "Look up scientific name")
             }
         }
-        DropdownMenu(
-            expanded = showSuggestions && speciesSuggestions.isNotEmpty() && viewModel.commonName.length >= 2,
-            onDismissRequest = { showSuggestions = false }
-        ) {
-            speciesSuggestions.take(5).forEach { species ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(species.commonName, style = MaterialTheme.typography.bodyMedium)
-                            Text(species.scientificName, style = MaterialTheme.typography.bodySmall,
-                                fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (showSuggestions && speciesSuggestions.isNotEmpty() && viewModel.commonName.length >= 2) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Column {
+                    speciesSuggestions.take(5).forEach { species ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.selectSpecies(species)
+                                    showSuggestions = false
+                                }
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Column {
+                                Text(species.commonName, style = MaterialTheme.typography.bodyMedium)
+                                Text(species.scientificName, style = MaterialTheme.typography.bodySmall,
+                                    fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                    },
-                    onClick = {
-                        viewModel.selectSpecies(species)
-                        showSuggestions = false
                     }
-                )
+                }
             }
         }
     }
@@ -348,7 +353,8 @@ private fun EditModeContent(
     // Scientific name with Wikidata local name lookup
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
-            value = viewModel.scientificName, onValueChange = { viewModel.scientificName = it },
+            value = viewModel.scientificName,
+            onValueChange = { viewModel.scientificName = it; viewModel.lookupFailed = false },
             label = { Text("Scientific Name *") }, modifier = Modifier.weight(1f), singleLine = true,
             isError = viewModel.showValidationErrors && viewModel.scientificName.isBlank(),
             supportingText = if (viewModel.showValidationErrors && viewModel.scientificName.isBlank())
@@ -360,7 +366,7 @@ private fun EditModeContent(
         } else {
             IconButton(onClick = { viewModel.lookupLocalNames() },
                 modifier = Modifier.align(Alignment.CenterVertically),
-                enabled = viewModel.scientificName.isNotBlank()) {
+                enabled = viewModel.scientificName.isNotBlank() && !viewModel.lookupFailed) {
                 Icon(Icons.Default.Translate, contentDescription = "Fetch local names from Wikidata")
             }
         }
@@ -379,10 +385,9 @@ private fun EditModeContent(
         }
     }
 
-    // Local names display (non-English)
-    val nonEnglishNames = viewModel.fetchedLocalNames.filterKeys { it != "en" }
-    if (nonEnglishNames.isNotEmpty()) {
-        LocalNamesSection(nonEnglishNames)
+    // Local names display
+    if (viewModel.fetchedLocalNames.isNotEmpty()) {
+        LocalNamesSection(viewModel.fetchedLocalNames, viewModel.scientificName)
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -486,9 +491,19 @@ private fun EditModeContent(
 }
 
 @Composable
-private fun LocalNamesSection(localNames: Map<String, String>) {
-    val germanName = localNames["de"]
-    val otherNames = localNames.filterKeys { it != "en" && it != "de" }
+private fun LocalNamesSection(localNames: Map<String, String>, scientificName: String = "") {
+    val filtered = localNames.filterKeys { it != "en" }
+        .filter { (_, name) -> !name.equals(scientificName.trim(), ignoreCase = true) }
+    if (filtered.isEmpty()) return
+
+    val germanName = filtered["de"]
+    val otherNames = filtered.filterKeys { it != "de" }
+
+    // Group languages that share the same name
+    val grouped = otherNames.entries
+        .groupBy({ it.value }, { DISPLAY_LANGUAGES[it.key] ?: it.key })
+        .entries.sortedBy { it.value.first() }
+
     var showAll by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -500,18 +515,18 @@ private fun LocalNamesSection(localNames: Map<String, String>) {
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (otherNames.isNotEmpty()) {
+        if (grouped.isNotEmpty()) {
             TextButton(onClick = { showAll = !showAll }) {
-                Text(if (showAll) "Hide other languages" else "Show ${otherNames.size} more languages")
+                Text(if (showAll) "Hide other languages" else "Show ${grouped.size} more")
             }
             AnimatedVisibility(visible = showAll) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    otherNames.entries.sortedBy { DISPLAY_LANGUAGES[it.key] ?: it.key }.forEach { (lang, name) ->
+                    grouped.forEach { (name, languages) ->
                         Row {
-                            Text("${DISPLAY_LANGUAGES[lang] ?: lang}: ",
+                            Text("${languages.joinToString(", ")}: ",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(80.dp))
+                                modifier = Modifier.width(120.dp))
                             Text(name, style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -561,9 +576,8 @@ private fun ReadOnlyContent(
     Text(species.scientificName, style = MaterialTheme.typography.headlineSmall, fontStyle = FontStyle.Italic)
     Text(species.commonName, style = MaterialTheme.typography.titleLarge)
 
-    val nonEnglishNames = species.localNames.filterKeys { it != "en" }
-    if (nonEnglishNames.isNotEmpty()) {
-        LocalNamesSection(nonEnglishNames)
+    if (species.localNames.isNotEmpty()) {
+        LocalNamesSection(species.localNames, species.scientificName)
     }
 
     Spacer(Modifier.height(4.dp))

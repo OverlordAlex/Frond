@@ -87,6 +87,8 @@ class PlantDetailViewModel(
     var isLookingUp by mutableStateOf(false)
         private set
 
+    var lookupFailed by mutableStateOf(false)
+
     private val _pendingPhotoPaths = mutableStateListOf<String>()
     val pendingPhotoPaths: List<String> get() = _pendingPhotoPaths
 
@@ -287,8 +289,11 @@ class PlantDetailViewModel(
                     selectedSpeciesId?.let { id ->
                         repository.updateSpeciesLocalNames(id, names)
                     }
+                } else {
+                    lookupFailed = true
                 }
             } catch (_: Exception) {
+                lookupFailed = true
             } finally {
                 isLookingUp = false
             }
