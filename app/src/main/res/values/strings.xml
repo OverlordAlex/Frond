@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">PlantTracker</string>
+
+    <string name="toxicity_unknown">Unknown</string>
+    <string name="toxicity_non_toxic">Non Toxic</string>
+    <string name="toxicity_do_not_ingest">Do Not Ingest</string>
+    <string name="toxicity_toxic">Toxic</string>
+
+    <string name="archive_given_away">Given Away</string>
+    <string name="archive_died">Died</string>
+    <string name="archive_other">Other</string>
 </resources>

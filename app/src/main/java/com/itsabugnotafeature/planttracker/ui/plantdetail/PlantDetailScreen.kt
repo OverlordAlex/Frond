@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,26 +30,29 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,12 +65,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.itsabugnotafeature.planttracker.R
 import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
+import com.itsabugnotafeature.planttracker.data.entity.Toxicity
 import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
 import com.itsabugnotafeature.planttracker.util.copyPhotoToInternalStorage
 import kotlinx.coroutines.Dispatchers
@@ -89,18 +96,17 @@ fun PlantDetailScreen(
     val locations by viewModel.locations.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showArchiveDialog by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris: List<Uri> ->
         scope.launch(Dispatchers.IO) {
             val paths = uris.mapNotNull { uri -> copyPhotoToInternalStorage(context, uri) }
-            if (viewModel.isNewPlant || viewModel.isEditing) {
-                if (viewModel.isNewPlant) {
-                    paths.forEach { viewModel.addPendingPhoto(it) }
-                } else {
-                    viewModel.addPhotosToExistingPlant(paths)
-                }
+            if (viewModel.isNewPlant) {
+                paths.forEach { viewModel.addPendingPhoto(it) }
+            } else {
+                viewModel.addPhotosToExistingPlant(paths)
             }
         }
     }
@@ -115,13 +121,14 @@ fun PlantDetailScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (viewModel.isEditing && !viewModel.isNewPlant) {
-                            viewModel.cancelEditing()
-                        } else {
-                            onNavigateBack()
-                        }
+                        if (viewModel.isEditing && !viewModel.isNewPlant) viewModel.cancelEditing()
+                        else onNavigateBack()
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
@@ -129,15 +136,18 @@ fun PlantDetailScreen(
                 actions = {
                     if (viewModel.isEditing) {
                         IconButton(onClick = {
-                            viewModel.savePlant {
-                                if (viewModel.isNewPlant) onNavigateBack()
-                            }
-                        }) {
-                            Icon(Icons.Default.Save, contentDescription = "Save")
+                            viewModel.savePlant { if (viewModel.isNewPlant) onNavigateBack() }
+                        }) { Icon(Icons.Default.Save, contentDescription = "Save") }
+                    } else if (viewModel.isArchived) {
+                        IconButton(onClick = { viewModel.unarchivePlant() }) {
+                            Icon(Icons.Default.RestoreFromTrash, contentDescription = "Undelete")
                         }
                     } else {
                         IconButton(onClick = { viewModel.startEditing() }) {
                             Icon(Icons.Default.Edit, contentDescription = "Edit")
+                        }
+                        IconButton(onClick = { showArchiveDialog = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Remove plant")
                         }
                     }
                 }
@@ -169,12 +179,22 @@ fun PlantDetailScreen(
                     locationName = locations.find { it.id == plantWithPhotos?.plant?.locationId }?.name,
                     measurements = measurements,
                     wateringEvents = wateringEvents,
-                    onMeasurements = {
-                        plantWithPhotos?.plant?.id?.let { onNavigateToMeasurements(it) }
-                    }
+                    isArchived = viewModel.isArchived,
+                    onMeasurements = { plantWithPhotos?.plant?.id?.let { onNavigateToMeasurements(it) } },
+                    onDeleteMeasurement = { viewModel.deleteMeasurement(it) }
                 )
             }
         }
+    }
+
+    if (showArchiveDialog) {
+        ArchiveDialog(
+            onDismiss = { showArchiveDialog = false },
+            onConfirm = { reason, cause ->
+                viewModel.archivePlant(reason, cause) { onNavigateBack() }
+                showArchiveDialog = false
+            }
+        )
     }
 }
 
@@ -188,162 +208,128 @@ private fun EditModeContent(
     val locations by viewModel.locations.collectAsState()
     var locationExpanded by remember { mutableStateOf(false) }
     var showAddLocationDialog by remember { mutableStateOf(false) }
+    var toxicityExpanded by remember { mutableStateOf(false) }
 
     Text("Photos", style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         photos.forEach { photo ->
             Box(modifier = Modifier.size(72.dp)) {
-                AsyncImage(
-                    model = File(photo.uri),
-                    contentDescription = null,
+                AsyncImage(model = File(photo.uri), contentDescription = null,
                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop
-                )
-                IconButton(
-                    onClick = { viewModel.deleteExistingPhoto(photo) },
+                    contentScale = ContentScale.Crop)
+                IconButton(onClick = { viewModel.deleteExistingPhoto(photo) },
                     modifier = Modifier.align(Alignment.TopEnd).size(20.dp)
-                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
-                ) {
+                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)) {
                     Icon(Icons.Default.Close, contentDescription = "Remove",
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onErrorContainer)
+                        modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
                 }
             }
         }
         viewModel.pendingPhotoPaths.forEach { path ->
             Box(modifier = Modifier.size(72.dp)) {
-                AsyncImage(
-                    model = File(path),
-                    contentDescription = null,
+                AsyncImage(model = File(path), contentDescription = null,
                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop
-                )
-                IconButton(
-                    onClick = { viewModel.removePendingPhoto(path) },
+                    contentScale = ContentScale.Crop)
+                IconButton(onClick = { viewModel.removePendingPhoto(path) },
                     modifier = Modifier.align(Alignment.TopEnd).size(20.dp)
-                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
-                ) {
+                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)) {
                     Icon(Icons.Default.Close, contentDescription = "Remove",
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onErrorContainer)
+                        modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
                 }
             }
         }
-        Box(
-            modifier = Modifier.size(72.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable(onClick = onAddPhotos),
-            contentAlignment = Alignment.Center
-        ) {
+        Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onAddPhotos),
+            contentAlignment = Alignment.Center) {
             Icon(Icons.Default.AddAPhoto, contentDescription = "Add photos")
         }
     }
 
     OutlinedTextField(
-        value = viewModel.scientificName,
-        onValueChange = { viewModel.scientificName = it },
-        label = { Text("Scientific Name *") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true
+        value = viewModel.scientificName, onValueChange = { viewModel.scientificName = it },
+        label = { Text("Scientific Name *") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+        isError = viewModel.showValidationErrors && viewModel.scientificName.isBlank(),
+        supportingText = if (viewModel.showValidationErrors && viewModel.scientificName.isBlank())
+            {{ Text("Required") }} else null
     )
     OutlinedTextField(
-        value = viewModel.commonName,
-        onValueChange = { viewModel.commonName = it },
-        label = { Text("Common Name *") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true
+        value = viewModel.commonName, onValueChange = { viewModel.commonName = it },
+        label = { Text("Common Name *") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+        isError = viewModel.showValidationErrors && viewModel.commonName.isBlank(),
+        supportingText = if (viewModel.showValidationErrors && viewModel.commonName.isBlank())
+            {{ Text("Required") }} else null
     )
     OutlinedTextField(
-        value = viewModel.localName,
-        onValueChange = { viewModel.localName = it },
-        label = { Text("Local Name / Translation") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true
+        value = viewModel.localName, onValueChange = { viewModel.localName = it },
+        label = { Text("Local Name / Translation") }, modifier = Modifier.fillMaxWidth(), singleLine = true
     )
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        ExposedDropdownMenuBox(
-            expanded = locationExpanded,
-            onExpandedChange = { locationExpanded = it },
-            modifier = Modifier.weight(1f)
-        ) {
+        ExposedDropdownMenuBox(expanded = locationExpanded,
+            onExpandedChange = { locationExpanded = it }, modifier = Modifier.weight(1f)) {
             OutlinedTextField(
                 value = locations.find { it.id == viewModel.selectedLocationId }?.name ?: "",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Location") },
+                onValueChange = {}, readOnly = true, label = { Text("Location") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationExpanded) },
-                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
-            )
-            ExposedDropdownMenu(
-                expanded = locationExpanded,
-                onDismissRequest = { locationExpanded = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("None") },
-                    onClick = {
-                        viewModel.selectedLocationId = null
-                        locationExpanded = false
-                    }
-                )
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true))
+            ExposedDropdownMenu(expanded = locationExpanded, onDismissRequest = { locationExpanded = false }) {
+                DropdownMenuItem(text = { Text("None") }, onClick = {
+                    viewModel.selectedLocationId = null; locationExpanded = false })
                 locations.forEach { location ->
-                    DropdownMenuItem(
-                        text = { Text(location.name) },
-                        onClick = {
-                            viewModel.selectedLocationId = location.id
-                            locationExpanded = false
-                        }
-                    )
+                    DropdownMenuItem(text = { Text(location.name) }, onClick = {
+                        viewModel.selectedLocationId = location.id; locationExpanded = false })
                 }
             }
         }
-        IconButton(
-            onClick = { showAddLocationDialog = true },
-            modifier = Modifier.align(Alignment.CenterVertically)
-        ) {
+        IconButton(onClick = { showAddLocationDialog = true },
+            modifier = Modifier.align(Alignment.CenterVertically)) {
             Icon(Icons.Default.Add, contentDescription = "Add location")
         }
     }
 
     OutlinedTextField(
-        value = viewModel.soilType,
-        onValueChange = { viewModel.soilType = it },
-        label = { Text("Soil Type") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true
+        value = viewModel.soilType, onValueChange = { viewModel.soilType = it },
+        label = { Text("Soil Type") }, modifier = Modifier.fillMaxWidth(), singleLine = true
     )
+
+    ExposedDropdownMenuBox(expanded = toxicityExpanded,
+        onExpandedChange = { toxicityExpanded = it }) {
+        OutlinedTextField(
+            value = stringResource(viewModel.selectedToxicity.labelResId),
+            onValueChange = {}, readOnly = true, label = { Text("Toxicity") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = toxicityExpanded) },
+            modifier = Modifier.fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true))
+        ExposedDropdownMenu(expanded = toxicityExpanded, onDismissRequest = { toxicityExpanded = false }) {
+            Toxicity.entries.forEach { tox ->
+                DropdownMenuItem(text = { Text(stringResource(tox.labelResId)) }, onClick = {
+                    viewModel.selectedToxicity = tox; toxicityExpanded = false })
+            }
+        }
+    }
+
     OutlinedTextField(
-        value = viewModel.toxicity,
-        onValueChange = { viewModel.toxicity = it },
-        label = { Text("Toxicity") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true
-    )
-    OutlinedTextField(
-        value = viewModel.potSizeCm,
-        onValueChange = { viewModel.potSizeCm = it },
-        label = { Text("Pot Size (cm)") },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
+        value = viewModel.potDiameterCm, onValueChange = { viewModel.potDiameterCm = it },
+        label = { Text("Pot Diameter (cm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     )
     OutlinedTextField(
-        value = viewModel.notes,
-        onValueChange = { viewModel.notes = it },
-        label = { Text("Notes") },
-        modifier = Modifier.fillMaxWidth(),
-        minLines = 3
+        value = viewModel.potDepthCm, onValueChange = { viewModel.potDepthCm = it },
+        label = { Text("Pot Depth (cm)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    )
+    OutlinedTextField(
+        value = viewModel.outerPotDescription, onValueChange = { viewModel.outerPotDescription = it },
+        label = { Text("Outer Pot / Cover") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+    )
+    OutlinedTextField(
+        value = viewModel.notes, onValueChange = { viewModel.notes = it },
+        label = { Text("Notes") }, modifier = Modifier.fillMaxWidth(), minLines = 3
     )
 
     if (showAddLocationDialog) {
-        AddLocationDialog(
-            onDismiss = { showAddLocationDialog = false },
-            onAdd = { name ->
-                viewModel.addLocation(name)
-                showAddLocationDialog = false
-            }
-        )
+        AddLocationDialog(onDismiss = { showAddLocationDialog = false },
+            onAdd = { name -> viewModel.addLocation(name); showAddLocationDialog = false })
     }
 }
 
@@ -353,38 +339,40 @@ private fun ReadOnlyContent(
     locationName: String?,
     measurements: List<Measurement>,
     wateringEvents: List<WateringEvent>,
-    onMeasurements: () -> Unit
+    isArchived: Boolean,
+    onMeasurements: () -> Unit,
+    onDeleteMeasurement: (Measurement) -> Unit
 ) {
     val plant = plantWithPhotos?.plant ?: return
     val photos = plantWithPhotos.photos
     val dateFormat = remember { SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()) }
 
     if (photos.isNotEmpty()) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             photos.take(4).forEach { photo ->
-                AsyncImage(
-                    model = File(photo.uri),
-                    contentDescription = null,
+                AsyncImage(model = File(photo.uri), contentDescription = null,
                     modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop
-                )
+                    contentScale = ContentScale.Crop)
             }
         }
     }
 
     Text(plant.scientificName, style = MaterialTheme.typography.headlineSmall, fontStyle = FontStyle.Italic)
     Text(plant.commonName, style = MaterialTheme.typography.titleLarge)
-    plant.localName?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    plant.localName?.let {
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
     Spacer(Modifier.height(4.dp))
 
     InfoRow("Location", locationName ?: "—")
     InfoRow("Soil Type", plant.soilType ?: "—")
-    InfoRow("Toxicity", plant.toxicity ?: "—")
-    InfoRow("Pot Size", plant.potSizeCm?.let { "${it} cm" } ?: "—")
+    InfoRow("Toxicity", plant.toxicity?.let {
+        Toxicity.fromDbValue(it).let { tox -> stringResource(tox.labelResId) }
+    } ?: "—")
+    InfoRow("Pot Diameter", plant.potDiameterCm?.let { "${it} cm" } ?: "—")
+    plant.potDepthCm?.let { InfoRow("Pot Depth", "${it} cm") }
+    plant.outerPotDescription?.let { InfoRow("Outer Pot", it) }
     plant.lastWateredAt?.let { InfoRow("Last Watered", dateFormat.format(Date(it))) }
     plant.lastFertilizedAt?.let { InfoRow("Last Fertilized", dateFormat.format(Date(it))) }
     plant.notes?.let {
@@ -393,12 +381,25 @@ private fun ReadOnlyContent(
         Text(it, style = MaterialTheme.typography.bodyMedium)
     }
 
-    Spacer(Modifier.height(8.dp))
+    if (isArchived) {
+        Spacer(Modifier.height(4.dp))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text("Removed", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+                plant.archivedAt?.let { Text("Date: ${dateFormat.format(Date(it))}", style = MaterialTheme.typography.bodySmall) }
+                plant.archiveReason?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall) }
+                plant.archiveCause?.let { Text("Cause: $it", style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+    }
 
-    OutlinedButton(onClick = onMeasurements, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Default.Science, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text("Add Measurement")
+    if (!isArchived) {
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = onMeasurements, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Science, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Add Measurement")
+        }
     }
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -410,7 +411,7 @@ private fun ReadOnlyContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         timeline.forEach { entry ->
-            TimelineItem(entry, dateFormat)
+            TimelineItem(entry, dateFormat, onDeleteMeasurement)
         }
     }
 }
@@ -419,22 +420,21 @@ private fun ReadOnlyContent(
 private fun InfoRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(120.dp))
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(120.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 private sealed class TimelineEntry(val timestamp: Long, val text: String)
-private class MeasurementTimelineEntry(m: Measurement) : TimelineEntry(m.measuredAt, buildString {
+private class MeasurementTimelineEntry(val measurement: Measurement) : TimelineEntry(measurement.measuredAt, buildString {
     val parts = mutableListOf<String>()
-    m.soilMoisture?.let { parts.add("Moisture: $it%") }
-    m.light?.let { parts.add("Light: $it lux") }
-    m.ph?.let { parts.add("pH: $it") }
-    m.height?.let { parts.add("Height: ${it}cm") }
-    m.airTemperature?.let { parts.add("Air: ${it}°C") }
-    m.soilTemperature?.let { parts.add("Soil: ${it}°C") }
-    m.notes?.let { parts.add(it) }
+    measurement.soilMoisture?.let { parts.add("Moisture: $it%") }
+    measurement.light?.let { parts.add("Light: $it lux") }
+    measurement.ph?.let { parts.add("pH: $it") }
+    measurement.height?.let { parts.add("Height: ${it}cm") }
+    measurement.airTemperature?.let { parts.add("Air: ${it}°C") }
+    measurement.soilTemperature?.let { parts.add("Soil: ${it}°C") }
+    measurement.notes?.let { parts.add(it) }
     append(parts.joinToString(" · "))
 })
 private class WateringTimelineEntry(e: WateringEvent) : TimelineEntry(e.timestamp,
@@ -453,17 +453,91 @@ private fun buildTimeline(measurements: List<Measurement>, wateringEvents: List<
 }
 
 @Composable
-private fun TimelineItem(entry: TimelineEntry, dateFormat: SimpleDateFormat) {
-    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+private fun TimelineItem(
+    entry: TimelineEntry,
+    dateFormat: SimpleDateFormat,
+    onDeleteMeasurement: (Measurement) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val isMeasurement = entry is MeasurementTimelineEntry
+
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+        .then(if (isMeasurement) Modifier.clickable { expanded = !expanded } else Modifier)) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = dateFormat.format(Date(entry.timestamp)),
+            Text(dateFormat.format(Date(entry.timestamp)),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(text = entry.text, style = MaterialTheme.typography.bodyMedium)
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(entry.text, style = MaterialTheme.typography.bodyMedium)
+            if (isMeasurement) {
+                AnimatedVisibility(visible = expanded) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = {
+                            onDeleteMeasurement((entry as MeasurementTimelineEntry).measurement)
+                            expanded = false
+                        }) {
+                            Icon(Icons.Default.Delete, contentDescription = null,
+                                modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ArchiveDialog(onDismiss: () -> Unit, onConfirm: (reason: String, cause: String?) -> Unit) {
+    var selectedReason by remember { mutableStateOf("") }
+    var cause by remember { mutableStateOf("") }
+    var reasonExpanded by remember { mutableStateOf(false) }
+    val reasons = listOf(
+        stringResource(R.string.archive_given_away),
+        stringResource(R.string.archive_died),
+        stringResource(R.string.archive_other)
+    )
+    val diedLabel = stringResource(R.string.archive_died)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Remove Plant") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExposedDropdownMenuBox(expanded = reasonExpanded,
+                    onExpandedChange = { reasonExpanded = it }) {
+                    OutlinedTextField(
+                        value = selectedReason, onValueChange = {}, readOnly = true,
+                        label = { Text("Reason") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = reasonExpanded) },
+                        modifier = Modifier.fillMaxWidth()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true))
+                    ExposedDropdownMenu(expanded = reasonExpanded,
+                        onDismissRequest = { reasonExpanded = false }) {
+                        reasons.forEach { reason ->
+                            DropdownMenuItem(text = { Text(reason) }, onClick = {
+                                selectedReason = reason; reasonExpanded = false })
+                        }
+                    }
+                }
+                if (selectedReason == diedLabel) {
+                    OutlinedTextField(
+                        value = cause, onValueChange = { cause = it },
+                        label = { Text("Suspected Cause") },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (selectedReason.isNotBlank()) onConfirm(selectedReason, cause.ifBlank { null }) },
+                enabled = selectedReason.isNotBlank()
+            ) { Text("Remove") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable
@@ -473,18 +547,10 @@ private fun AddLocationDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Add Location") },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Location name") },
-                singleLine = true
-            )
+            OutlinedTextField(value = name, onValueChange = { name = it },
+                label = { Text("Location name") }, singleLine = true)
         },
-        confirmButton = {
-            TextButton(onClick = { if (name.isNotBlank()) onAdd(name) }) { Text("Add") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
+        confirmButton = { TextButton(onClick = { if (name.isNotBlank()) onAdd(name) }) { Text("Add") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }

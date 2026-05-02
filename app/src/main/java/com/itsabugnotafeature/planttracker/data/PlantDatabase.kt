@@ -17,7 +17,7 @@ import com.itsabugnotafeature.planttracker.data.dao.WateringEventDao
 
 @Database(
     entities = [Plant::class, PlantPhoto::class, Measurement::class, AuditLog::class, Location::class, WateringEvent::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class PlantDatabase : RoomDatabase() {

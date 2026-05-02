@@ -1,53 +1,60 @@
 package com.itsabugnotafeature.planttracker.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Green80,
-    secondary = GreenGrey80,
-    tertiary = Brown80
+    primary = DarkGreen80,
+    onPrimary = Color(0xFF003300),
+    primaryContainer = Color(0xFF2E7D32),
+    onPrimaryContainer = PastelGreenLight,
+    secondary = DarkGreenSecondary80,
+    onSecondary = Color(0xFF1E3620),
+    secondaryContainer = Color(0xFF354B38),
+    onSecondaryContainer = Color(0xFFCDE9CF),
+    tertiary = DarkBrown80,
+    onTertiary = Color(0xFF3E2723),
+    tertiaryContainer = Color(0xFF5D4037),
+    onTertiaryContainer = EarthBrownContainer,
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Green40,
-    secondary = GreenGrey40,
-    tertiary = Brown40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+    primary = PastelGreen,
     onPrimary = Color.White,
+    primaryContainer = PastelGreenLight,
+    onPrimaryContainer = PastelGreenDark,
+    secondary = PastelGreenSecondary,
     onSecondary = Color.White,
+    secondaryContainer = PastelGreenSecondaryContainer,
+    onSecondaryContainer = Color(0xFF33691E),
+    tertiary = EarthBrown,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    tertiaryContainer = EarthBrownContainer,
+    onTertiaryContainer = Color(0xFF3E2723),
+    background = LightGreenBackground,
+    onBackground = Color(0xFF1B1B1F),
+    surface = LightGreenSurface,
+    onSurface = Color(0xFF1B1B1F),
+    surfaceVariant = LightGreenSurfaceVariant,
+    onSurfaceVariant = Color(0xFF49454F),
+    error = Color(0xFFBA1A1A),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002),
+    outline = Color(0xFF79747E),
+    outlineVariant = Color(0xFFC4C7C5),
 )
 
 @Composable
 fun PlantTrackerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,

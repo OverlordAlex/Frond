@@ -19,3 +19,8 @@
 - Watering/fertilization events are per-plant data, tracked in their own table — NOT in the audit log
 - Audit log is for macro/lifecycle events only (plant created, updated, archived, measurement added)
 - Plant archival must capture a reason (given away, died, etc.) and an optional cause (suspected cause of death)
+- Archived plants remain in the list (greyscale, below a divider) — not hidden
+- Required fields (scientificName, commonName) must be validated before saving — highlight errors, don't silently fail
+- Toxicity is an enum stored as its name in the DB; display via string resources for translation support
+- When adding a new location, auto-select it in the dropdown
+- Water button has a 10-minute cooldown with haptic feedback and icon change

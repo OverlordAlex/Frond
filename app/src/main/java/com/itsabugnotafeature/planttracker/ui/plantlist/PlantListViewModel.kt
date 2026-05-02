@@ -10,7 +10,10 @@ import kotlinx.coroutines.launch
 
 class PlantListViewModel(private val repository: PlantRepository) : ViewModel() {
 
-    val plants = repository.getAllPlantsWithPhotos()
+    val activePlants = repository.getActivePlantsWithPhotos()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val archivedPlants = repository.getArchivedPlantsWithPhotos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun waterPlant(plantId: Long) {

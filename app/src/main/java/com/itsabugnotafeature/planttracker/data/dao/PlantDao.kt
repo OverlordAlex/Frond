@@ -16,7 +16,11 @@ import kotlinx.coroutines.flow.Flow
 interface PlantDao {
     @Transaction
     @Query("SELECT * FROM plants WHERE archivedAt IS NULL ORDER BY commonName ASC")
-    fun getAllPlantsWithPhotos(): Flow<List<PlantWithPhotos>>
+    fun getActivePlantsWithPhotos(): Flow<List<PlantWithPhotos>>
+
+    @Transaction
+    @Query("SELECT * FROM plants WHERE archivedAt IS NOT NULL ORDER BY archivedAt DESC")
+    fun getArchivedPlantsWithPhotos(): Flow<List<PlantWithPhotos>>
 
     @Transaction
     @Query("SELECT * FROM plants WHERE id = :plantId")
@@ -36,6 +40,9 @@ interface PlantDao {
 
     @Query("UPDATE plants SET archivedAt = :archivedAt, archiveReason = :reason, archiveCause = :cause, updatedAt = :archivedAt WHERE id = :plantId")
     suspend fun archivePlant(plantId: Long, archivedAt: Long, reason: String, cause: String?)
+
+    @Query("UPDATE plants SET archivedAt = NULL, archiveReason = NULL, archiveCause = NULL, updatedAt = :timestamp WHERE id = :plantId")
+    suspend fun unarchivePlant(plantId: Long, timestamp: Long)
 
     @Insert
     suspend fun insertPhoto(photo: PlantPhoto): Long

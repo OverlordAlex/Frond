@@ -14,7 +14,8 @@ class PlantRepository(db: PlantDatabase) {
     private val auditLogDao = db.auditLogDao()
     private val wateringEventDao = db.wateringEventDao()
 
-    fun getAllPlantsWithPhotos() = plantDao.getAllPlantsWithPhotos()
+    fun getActivePlantsWithPhotos() = plantDao.getActivePlantsWithPhotos()
+    fun getArchivedPlantsWithPhotos() = plantDao.getArchivedPlantsWithPhotos()
     fun getPlantWithPhotos(id: Long) = plantDao.getPlantWithPhotos(id)
     fun getMeasurements(plantId: Long) = measurementDao.getMeasurementsForPlant(plantId)
     fun getAuditLog(plantId: Long) = auditLogDao.getAuditLogForPlant(plantId)
@@ -50,6 +51,14 @@ class PlantRepository(db: PlantDatabase) {
         )
     }
 
+    suspend fun unarchivePlant(plantId: Long) {
+        val now = System.currentTimeMillis()
+        plantDao.unarchivePlant(plantId, now)
+        auditLogDao.insertAuditLog(
+            AuditLog(plantId = plantId, action = "PLANT_UNARCHIVED")
+        )
+    }
+
     suspend fun waterPlant(plantId: Long) {
         val now = System.currentTimeMillis()
         plantDao.markWatered(plantId, now)
@@ -73,6 +82,10 @@ class PlantRepository(db: PlantDatabase) {
                 details = buildMeasurementSummary(measurement))
         )
         return id
+    }
+
+    suspend fun deleteMeasurement(measurement: Measurement) {
+        measurementDao.deleteMeasurement(measurement)
     }
 
     suspend fun addPhoto(photo: PlantPhoto): Long {

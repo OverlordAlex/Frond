@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0] - 2026-05-02
+
+### Quality of life improvements
+**LLM Instructions**: Water button on plant list: replace snackbar with haptic feedback (`HapticFeedbackType.Confirm`), show check icon during 10-minute cooldown via `LaunchedEffect` with delay, disable re-watering during cooldown. Timeline measurement delete: make `MeasurementTimelineEntry` clickable to reveal an animated delete button (`AnimatedVisibility`); add `deleteMeasurement` to repository/ViewModel. New plant validation: add `showValidationErrors` state to ViewModel; in `savePlant()`, if scientificName or commonName is blank, set flag and return early; text fields show `isError` + `supportingText` when flag is set. Location auto-select: `addLocation` in ViewModel now captures returned ID from repository and sets `selectedLocationId`. Toxicity enum: create `Toxicity` enum class with `@StringRes labelResId` for each entry (UNKNOWN, NON_TOXIC, DO_NOT_INGEST, TOXIC), store enum name in DB, display via `stringResource()`; add string resources to `strings.xml`. Plant removal: add delete icon in top app bar (read-only mode); create `ArchiveDialog` with reason dropdown (Given Away, Died, Other) and optional cause field; archived plants shown via separate `getArchivedPlantsWithPhotos()` DAO query, rendered in greyscale (`RenderEffect.createColorFilterEffect` + `setSaturation(0f)`) below a "Removed Plants" divider, showing archived date; detail screen for archived plants is always read-only with undelete button; add `unarchivePlant` DAO/repository methods. Pot details: rename `potSizeCm` → `potDiameterCm`, add `potDepthCm: Float?` and `outerPotDescription: String?` to Plant entity. Styling: define pastel green color palette (`Color.kt`), build custom `lightColorScheme` / `darkColorScheme` with green primary/containers and light green background/surface, disable dynamic colors, color TopAppBar with `primaryContainer`. Bump DB version to 3 with destructive migration.
+
 ## [0.2.0] - 2026-05-02
 
 ### Watering history & plant archival

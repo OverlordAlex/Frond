@@ -11,6 +11,7 @@ import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.Plant
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
 import com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos
+import com.itsabugnotafeature.planttracker.data.entity.Toxicity
 import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
 import com.itsabugnotafeature.planttracker.data.repository.PlantRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,9 @@ class PlantDetailViewModel(
     val isNewPlant = plantId == 0L
 
     var isEditing by mutableStateOf(isNewPlant)
+        private set
+
+    var showValidationErrors by mutableStateOf(false)
         private set
 
     val plantWithPhotos: StateFlow<PlantWithPhotos?> = if (isNewPlant) {
@@ -55,18 +59,21 @@ class PlantDetailViewModel(
     val locations = repository.getLocations()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    // Form fields
     var scientificName by mutableStateOf("")
     var commonName by mutableStateOf("")
     var localName by mutableStateOf("")
     var selectedLocationId by mutableStateOf<Long?>(null)
     var soilType by mutableStateOf("")
-    var toxicity by mutableStateOf("")
-    var potSizeCm by mutableStateOf("")
+    var selectedToxicity by mutableStateOf(Toxicity.UNKNOWN)
+    var potDiameterCm by mutableStateOf("")
+    var potDepthCm by mutableStateOf("")
+    var outerPotDescription by mutableStateOf("")
     var notes by mutableStateOf("")
 
     private val _pendingPhotoPaths = mutableStateListOf<String>()
     val pendingPhotoPaths: List<String> get() = _pendingPhotoPaths
+
+    val isArchived: Boolean get() = plantWithPhotos.value?.plant?.archivedAt != null
 
     init {
         if (!isNewPlant) {
@@ -84,34 +91,31 @@ class PlantDetailViewModel(
         localName = plant.localName ?: ""
         selectedLocationId = plant.locationId
         soilType = plant.soilType ?: ""
-        toxicity = plant.toxicity ?: ""
-        potSizeCm = plant.potSizeCm?.toString() ?: ""
+        selectedToxicity = Toxicity.fromDbValue(plant.toxicity)
+        potDiameterCm = plant.potDiameterCm?.toString() ?: ""
+        potDepthCm = plant.potDepthCm?.toString() ?: ""
+        outerPotDescription = plant.outerPotDescription ?: ""
         notes = plant.notes ?: ""
     }
 
     fun startEditing() {
         plantWithPhotos.value?.let { prefillForm(it.plant) }
+        showValidationErrors = false
         isEditing = true
     }
 
     fun cancelEditing() {
         isEditing = false
+        showValidationErrors = false
         _pendingPhotoPaths.clear()
     }
 
-    fun addPendingPhoto(path: String) {
-        _pendingPhotoPaths.add(path)
-    }
-
-    fun removePendingPhoto(path: String) {
-        _pendingPhotoPaths.remove(path)
-    }
+    fun addPendingPhoto(path: String) { _pendingPhotoPaths.add(path) }
+    fun removePendingPhoto(path: String) { _pendingPhotoPaths.remove(path) }
 
     fun addPhotosToExistingPlant(paths: List<String>) {
         viewModelScope.launch {
-            paths.forEach { path ->
-                repository.addPhoto(PlantPhoto(plantId = plantId, uri = path))
-            }
+            paths.forEach { repository.addPhoto(PlantPhoto(plantId = plantId, uri = it)) }
         }
     }
 
@@ -119,40 +123,50 @@ class PlantDetailViewModel(
         viewModelScope.launch { repository.deletePhoto(photo) }
     }
 
+    fun deleteMeasurement(measurement: Measurement) {
+        viewModelScope.launch { repository.deleteMeasurement(measurement) }
+    }
+
     fun savePlant(onSaved: () -> Unit) {
+        if (scientificName.isBlank() || commonName.isBlank()) {
+            showValidationErrors = true
+            return
+        }
+        showValidationErrors = false
         viewModelScope.launch {
-            val potSize = potSizeCm.toFloatOrNull()
+            val diameter = potDiameterCm.toFloatOrNull()
+            val depth = potDepthCm.toFloatOrNull()
             if (isNewPlant) {
                 val plant = Plant(
-                    scientificName = scientificName,
-                    commonName = commonName,
+                    scientificName = scientificName.trim(),
+                    commonName = commonName.trim(),
                     localName = localName.ifBlank { null },
                     locationId = selectedLocationId,
                     soilType = soilType.ifBlank { null },
-                    toxicity = toxicity.ifBlank { null },
-                    potSizeCm = potSize,
+                    toxicity = selectedToxicity.name,
+                    potDiameterCm = diameter,
+                    potDepthCm = depth,
+                    outerPotDescription = outerPotDescription.ifBlank { null },
                     notes = notes.ifBlank { null }
                 )
                 val newId = repository.addPlant(plant)
-                _pendingPhotoPaths.forEach { path ->
-                    repository.addPhoto(PlantPhoto(plantId = newId, uri = path))
-                }
+                _pendingPhotoPaths.forEach { repository.addPhoto(PlantPhoto(plantId = newId, uri = it)) }
             } else {
                 val existing = plantWithPhotos.value?.plant ?: return@launch
                 val updated = existing.copy(
-                    scientificName = scientificName,
-                    commonName = commonName,
+                    scientificName = scientificName.trim(),
+                    commonName = commonName.trim(),
                     localName = localName.ifBlank { null },
                     locationId = selectedLocationId,
                     soilType = soilType.ifBlank { null },
-                    toxicity = toxicity.ifBlank { null },
-                    potSizeCm = potSize,
+                    toxicity = selectedToxicity.name,
+                    potDiameterCm = diameter,
+                    potDepthCm = depth,
+                    outerPotDescription = outerPotDescription.ifBlank { null },
                     notes = notes.ifBlank { null }
                 )
                 repository.updatePlant(updated)
-                _pendingPhotoPaths.forEach { path ->
-                    repository.addPhoto(PlantPhoto(plantId = plantId, uri = path))
-                }
+                _pendingPhotoPaths.forEach { repository.addPhoto(PlantPhoto(plantId = plantId, uri = it)) }
                 _pendingPhotoPaths.clear()
                 isEditing = false
             }
@@ -161,7 +175,21 @@ class PlantDetailViewModel(
     }
 
     fun addLocation(name: String) {
-        viewModelScope.launch { repository.addLocation(name) }
+        viewModelScope.launch {
+            val id = repository.addLocation(name)
+            selectedLocationId = id
+        }
+    }
+
+    fun archivePlant(reason: String, cause: String?, onDone: () -> Unit) {
+        viewModelScope.launch {
+            repository.archivePlant(plantId, reason, cause)
+            onDone()
+        }
+    }
+
+    fun unarchivePlant() {
+        viewModelScope.launch { repository.unarchivePlant(plantId) }
     }
 
     companion object {
