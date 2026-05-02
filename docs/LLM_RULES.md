@@ -28,3 +28,5 @@
 - Measurements require at least one value — don't allow saving empty entries
 - All timeline entries (measurements AND watering/fertilization) should be deletable
 - Provide quick photo add from read-only detail screen without entering edit mode
+- Deleting a watering/fertilization event must recalculate the plant's lastWateredAt/lastFertilizedAt from remaining events
+- When pot dimensions change during edit, auto-update lastRepottedAt to current time

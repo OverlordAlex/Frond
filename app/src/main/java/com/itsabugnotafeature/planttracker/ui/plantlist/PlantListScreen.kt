@@ -134,7 +134,7 @@ fun PlantListScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             HorizontalDivider(modifier = Modifier.weight(1f))
-                            Text("Removed Plants", style = MaterialTheme.typography.labelMedium,
+                            Text("Former Plants", style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             HorizontalDivider(modifier = Modifier.weight(1f))
                         }

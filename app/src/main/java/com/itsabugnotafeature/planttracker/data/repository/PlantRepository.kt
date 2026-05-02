@@ -90,6 +90,11 @@ class PlantRepository(db: PlantDatabase) {
 
     suspend fun deleteWateringEvent(event: WateringEvent) {
         wateringEventDao.deleteEvent(event)
+        val latestTs = wateringEventDao.getLatestTimestamp(event.plantId, event.type)
+        when (event.type) {
+            WateringEvent.TYPE_WATERED -> plantDao.setLastWatered(event.plantId, latestTs)
+            WateringEvent.TYPE_FERTILIZED -> plantDao.setLastFertilized(event.plantId, latestTs)
+        }
     }
 
     suspend fun addPhoto(photo: PlantPhoto): Long {

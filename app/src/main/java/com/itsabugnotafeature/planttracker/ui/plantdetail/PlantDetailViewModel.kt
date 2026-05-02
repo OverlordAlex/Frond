@@ -68,6 +68,7 @@ class PlantDetailViewModel(
     var potDiameterCm by mutableStateOf("")
     var potDepthCm by mutableStateOf("")
     var outerPotDescription by mutableStateOf("")
+    var lastRepottedAt by mutableStateOf<Long?>(null)
     var notes by mutableStateOf("")
 
     private val _pendingPhotoPaths = mutableStateListOf<String>()
@@ -95,6 +96,7 @@ class PlantDetailViewModel(
         potDiameterCm = plant.potDiameterCm?.toString() ?: ""
         potDepthCm = plant.potDepthCm?.toString() ?: ""
         outerPotDescription = plant.outerPotDescription ?: ""
+        lastRepottedAt = plant.lastRepottedAt
         notes = plant.notes ?: ""
     }
 
@@ -140,7 +142,9 @@ class PlantDetailViewModel(
         viewModelScope.launch {
             val diameter = potDiameterCm.toFloatOrNull()
             val depth = potDepthCm.toFloatOrNull()
+            var repottedAt = lastRepottedAt
             if (isNewPlant) {
+                if (diameter != null || depth != null) repottedAt = repottedAt ?: System.currentTimeMillis()
                 val plant = Plant(
                     scientificName = scientificName.trim(),
                     commonName = commonName.trim(),
@@ -151,12 +155,17 @@ class PlantDetailViewModel(
                     potDiameterCm = diameter,
                     potDepthCm = depth,
                     outerPotDescription = outerPotDescription.ifBlank { null },
+                    lastRepottedAt = repottedAt,
                     notes = notes.ifBlank { null }
                 )
                 val newId = repository.addPlant(plant)
                 _pendingPhotoPaths.forEach { repository.addPhoto(PlantPhoto(plantId = newId, uri = it)) }
             } else {
                 val existing = plantWithPhotos.value?.plant ?: return@launch
+                val potChanged = existing.potDiameterCm != diameter || existing.potDepthCm != depth
+                if (potChanged && (diameter != null || depth != null)) {
+                    repottedAt = System.currentTimeMillis()
+                }
                 val updated = existing.copy(
                     scientificName = scientificName.trim(),
                     commonName = commonName.trim(),
@@ -167,6 +176,7 @@ class PlantDetailViewModel(
                     potDiameterCm = diameter,
                     potDepthCm = depth,
                     outerPotDescription = outerPotDescription.ifBlank { null },
+                    lastRepottedAt = repottedAt,
                     notes = notes.ifBlank { null }
                 )
                 repository.updatePlant(updated)

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.0] - 2026-05-02
+
+### Watering delete fix, last-repotted field, divider wording
+**LLM Instructions**: (1) Fix watering event delete not updating plant: add `getLatestTimestamp(plantId, type)` query to `WateringEventDao` that returns the most recent timestamp for a given type. In `PlantRepository.deleteWateringEvent()`, after deleting the event, query for the latest remaining timestamp and call `setLastWatered`/`setLastFertilized` (new nullable queries on `PlantDao` — `UPDATE plants SET lastWateredAt = :timestamp, updatedAt = :now`). This ensures `lastWateredAt`/`lastFertilizedAt` on the plant are recalculated (or nulled if no events remain). (2) Change "Removed Plants" divider label to "Former Plants" in `PlantListScreen`. (3) Add `lastRepottedAt: Long?` to `Plant` entity. In `PlantDetailViewModel.savePlant()`, detect if `potDiameterCm` or `potDepthCm` changed from existing values; if so, auto-set `lastRepottedAt` to current time. Add `lastRepottedAt` as editable form field with a `DatePickerDialog` in edit mode and a clear button. Show in read-only view via `InfoRow`. Bump DB version to 4 with destructive migration.
+
 ## [0.4.0] - 2026-05-02
 
 ### Bug fixes and UX polish

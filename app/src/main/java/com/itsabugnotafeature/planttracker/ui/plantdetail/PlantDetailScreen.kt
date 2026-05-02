@@ -37,6 +37,9 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -328,6 +331,37 @@ private fun EditModeContent(
         value = viewModel.outerPotDescription, onValueChange = { viewModel.outerPotDescription = it },
         label = { Text("Outer Pot / Cover") }, modifier = Modifier.fillMaxWidth(), singleLine = true
     )
+
+    var showRepottedDatePicker by remember { mutableStateOf(false) }
+    val repottedDateFormat = remember { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
+    OutlinedTextField(
+        value = viewModel.lastRepottedAt?.let { repottedDateFormat.format(Date(it)) } ?: "",
+        onValueChange = {}, readOnly = true,
+        label = { Text("Last Repotted") },
+        modifier = Modifier.fillMaxWidth().clickable { showRepottedDatePicker = true },
+        singleLine = true,
+        trailingIcon = {
+            if (viewModel.lastRepottedAt != null) {
+                IconButton(onClick = { viewModel.lastRepottedAt = null }) {
+                    Icon(Icons.Default.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    )
+    if (showRepottedDatePicker) {
+        val dateState = rememberDatePickerState(initialSelectedDateMillis = viewModel.lastRepottedAt ?: System.currentTimeMillis())
+        DatePickerDialog(
+            onDismissRequest = { showRepottedDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    dateState.selectedDateMillis?.let { viewModel.lastRepottedAt = it }
+                    showRepottedDatePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { showRepottedDatePicker = false }) { Text("Cancel") } }
+        ) { DatePicker(state = dateState) }
+    }
+
     OutlinedTextField(
         value = viewModel.notes, onValueChange = { viewModel.notes = it },
         label = { Text("Notes") }, modifier = Modifier.fillMaxWidth(), minLines = 3
@@ -391,6 +425,7 @@ private fun ReadOnlyContent(
     InfoRow("Pot Diameter", plant.potDiameterCm?.let { "${it} cm" } ?: "—")
     plant.potDepthCm?.let { InfoRow("Pot Depth", "${it} cm") }
     plant.outerPotDescription?.let { InfoRow("Outer Pot", it) }
+    plant.lastRepottedAt?.let { InfoRow("Last Repotted", dateFormat.format(Date(it))) }
     plant.lastWateredAt?.let { InfoRow("Last Watered", dateFormat.format(Date(it))) }
     plant.lastFertilizedAt?.let { InfoRow("Last Fertilized", dateFormat.format(Date(it))) }
     plant.notes?.let {

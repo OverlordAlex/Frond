@@ -35,8 +35,14 @@ interface PlantDao {
     @Query("UPDATE plants SET lastWateredAt = :timestamp, updatedAt = :timestamp WHERE id = :plantId")
     suspend fun markWatered(plantId: Long, timestamp: Long)
 
+    @Query("UPDATE plants SET lastWateredAt = :timestamp, updatedAt = :now WHERE id = :plantId")
+    suspend fun setLastWatered(plantId: Long, timestamp: Long?, now: Long = System.currentTimeMillis())
+
     @Query("UPDATE plants SET lastFertilizedAt = :timestamp, updatedAt = :timestamp WHERE id = :plantId")
     suspend fun markFertilized(plantId: Long, timestamp: Long)
+
+    @Query("UPDATE plants SET lastFertilizedAt = :timestamp, updatedAt = :now WHERE id = :plantId")
+    suspend fun setLastFertilized(plantId: Long, timestamp: Long?, now: Long = System.currentTimeMillis())
 
     @Query("UPDATE plants SET archivedAt = :archivedAt, archiveReason = :reason, archiveCause = :cause, updatedAt = :archivedAt WHERE id = :plantId")
     suspend fun archivePlant(plantId: Long, archivedAt: Long, reason: String, cause: String?)

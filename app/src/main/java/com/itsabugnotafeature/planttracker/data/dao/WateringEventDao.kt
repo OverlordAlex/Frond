@@ -17,4 +17,7 @@ interface WateringEventDao {
 
     @Delete
     suspend fun deleteEvent(event: WateringEvent)
+
+    @Query("SELECT timestamp FROM watering_events WHERE plantId = :plantId AND type = :type ORDER BY timestamp DESC LIMIT 1")
+    suspend fun getLatestTimestamp(plantId: Long, type: String): Long?
 }

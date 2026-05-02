@@ -28,6 +28,7 @@ data class Plant(
     val potDiameterCm: Float? = null,
     val potDepthCm: Float? = null,
     val outerPotDescription: String? = null,
+    val lastRepottedAt: Long? = null,
     val notes: String? = null,
     val lastWateredAt: Long? = null,
     val lastFertilizedAt: Long? = null,
