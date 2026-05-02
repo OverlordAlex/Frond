@@ -1,5 +1,6 @@
 package com.itsabugnotafeature.planttracker.ui.plantdetail
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -271,7 +272,8 @@ class PlantDetailViewModel(
                         repository.updateSpeciesLocalNames(id, names)
                     }
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("TEST", e.message, e)
             } finally {
                 isLookingUp = false
             }
