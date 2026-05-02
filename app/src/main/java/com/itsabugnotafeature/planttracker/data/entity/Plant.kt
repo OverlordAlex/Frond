@@ -1,0 +1,35 @@
+package com.itsabugnotafeature.planttracker.data.entity
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(
+    tableName = "plants",
+    foreignKeys = [
+        ForeignKey(
+            entity = Location::class,
+            parentColumns = ["id"],
+            childColumns = ["locationId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ],
+    indices = [Index("locationId")]
+)
+data class Plant(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val scientificName: String,
+    val commonName: String,
+    val localName: String? = null,
+    val locationId: Long? = null,
+    val soilType: String? = null,
+    val toxicity: String? = null,
+    val potSizeCm: Float? = null,
+    val notes: String? = null,
+    val lastWateredAt: Long? = null,
+    val lastFertilizedAt: Long? = null,
+    val isArchived: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)

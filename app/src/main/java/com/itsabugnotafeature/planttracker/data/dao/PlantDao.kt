@@ -1,0 +1,51 @@
+package com.itsabugnotafeature.planttracker.data.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import com.itsabugnotafeature.planttracker.data.entity.Location
+import com.itsabugnotafeature.planttracker.data.entity.Plant
+import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
+import com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface PlantDao {
+    @Transaction
+    @Query("SELECT * FROM plants WHERE isArchived = 0 ORDER BY commonName ASC")
+    fun getAllPlantsWithPhotos(): Flow<List<PlantWithPhotos>>
+
+    @Transaction
+    @Query("SELECT * FROM plants WHERE id = :plantId")
+    fun getPlantWithPhotos(plantId: Long): Flow<PlantWithPhotos?>
+
+    @Insert
+    suspend fun insertPlant(plant: Plant): Long
+
+    @Update
+    suspend fun updatePlant(plant: Plant)
+
+    @Query("UPDATE plants SET lastWateredAt = :timestamp, updatedAt = :timestamp WHERE id = :plantId")
+    suspend fun markWatered(plantId: Long, timestamp: Long)
+
+    @Query("UPDATE plants SET lastFertilizedAt = :timestamp, updatedAt = :timestamp WHERE id = :plantId")
+    suspend fun markFertilized(plantId: Long, timestamp: Long)
+
+    @Insert
+    suspend fun insertPhoto(photo: PlantPhoto): Long
+
+    @Delete
+    suspend fun deletePhoto(photo: PlantPhoto)
+
+    @Query("SELECT * FROM locations ORDER BY name ASC")
+    fun getAllLocations(): Flow<List<Location>>
+
+    @Insert
+    suspend fun insertLocation(location: Location): Long
+
+    @Delete
+    suspend fun deleteLocation(location: Location)
+}

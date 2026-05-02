@@ -1,0 +1,496 @@
+package com.itsabugnotafeature.planttracker.ui.plantdetail
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.itsabugnotafeature.planttracker.data.entity.AuditLog
+import com.itsabugnotafeature.planttracker.data.entity.Measurement
+import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
+import com.itsabugnotafeature.planttracker.util.copyPhotoToInternalStorage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun PlantDetailScreen(
+    viewModel: PlantDetailViewModel,
+    onNavigateBack: () -> Unit,
+    onNavigateToMeasurements: (Long) -> Unit
+) {
+    val plantWithPhotos by viewModel.plantWithPhotos.collectAsState()
+    val measurements by viewModel.measurements.collectAsState()
+    val auditLog by viewModel.auditLog.collectAsState()
+    val locations by viewModel.locations.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris: List<Uri> ->
+        scope.launch(Dispatchers.IO) {
+            val paths = uris.mapNotNull { uri -> copyPhotoToInternalStorage(context, uri) }
+            if (viewModel.isNewPlant || viewModel.isEditing) {
+                if (viewModel.isNewPlant) {
+                    paths.forEach { viewModel.addPendingPhoto(it) }
+                } else {
+                    viewModel.addPhotosToExistingPlant(paths)
+                }
+            }
+        }
+    }
+
+    val title = when {
+        viewModel.isNewPlant -> "New Plant"
+        viewModel.isEditing -> "Edit Plant"
+        else -> plantWithPhotos?.plant?.commonName ?: "Plant"
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (viewModel.isEditing && !viewModel.isNewPlant) {
+                            viewModel.cancelEditing()
+                        } else {
+                            onNavigateBack()
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    if (viewModel.isEditing) {
+                        IconButton(onClick = {
+                            viewModel.savePlant {
+                                if (viewModel.isNewPlant) onNavigateBack()
+                            }
+                        }) {
+                            Icon(Icons.Default.Save, contentDescription = "Save")
+                        }
+                    } else {
+                        IconButton(onClick = { viewModel.startEditing() }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit")
+                        }
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (viewModel.isEditing) {
+                EditModeContent(
+                    viewModel = viewModel,
+                    photos = if (viewModel.isNewPlant) emptyList()
+                             else plantWithPhotos?.photos ?: emptyList(),
+                    onAddPhotos = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    }
+                )
+            } else {
+                ReadOnlyContent(
+                    plantWithPhotos = plantWithPhotos,
+                    locationName = locations.find { it.id == plantWithPhotos?.plant?.locationId }?.name,
+                    measurements = measurements,
+                    auditLog = auditLog,
+                    onMeasurements = {
+                        plantWithPhotos?.plant?.id?.let { onNavigateToMeasurements(it) }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun EditModeContent(
+    viewModel: PlantDetailViewModel,
+    photos: List<PlantPhoto>,
+    onAddPhotos: () -> Unit
+) {
+    val locations by viewModel.locations.collectAsState()
+    var locationExpanded by remember { mutableStateOf(false) }
+    var showAddLocationDialog by remember { mutableStateOf(false) }
+
+    Text("Photos", style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        photos.forEach { photo ->
+            Box(modifier = Modifier.size(72.dp)) {
+                AsyncImage(
+                    model = File(photo.uri),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                IconButton(
+                    onClick = { viewModel.deleteExistingPhoto(photo) },
+                    modifier = Modifier.align(Alignment.TopEnd).size(20.dp)
+                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Remove",
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer)
+                }
+            }
+        }
+        viewModel.pendingPhotoPaths.forEach { path ->
+            Box(modifier = Modifier.size(72.dp)) {
+                AsyncImage(
+                    model = File(path),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                IconButton(
+                    onClick = { viewModel.removePendingPhoto(path) },
+                    modifier = Modifier.align(Alignment.TopEnd).size(20.dp)
+                        .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Remove",
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer)
+                }
+            }
+        }
+        Box(
+            modifier = Modifier.size(72.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable(onClick = onAddPhotos),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.AddAPhoto, contentDescription = "Add photos")
+        }
+    }
+
+    OutlinedTextField(
+        value = viewModel.scientificName,
+        onValueChange = { viewModel.scientificName = it },
+        label = { Text("Scientific Name *") },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true
+    )
+    OutlinedTextField(
+        value = viewModel.commonName,
+        onValueChange = { viewModel.commonName = it },
+        label = { Text("Common Name *") },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true
+    )
+    OutlinedTextField(
+        value = viewModel.localName,
+        onValueChange = { viewModel.localName = it },
+        label = { Text("Local Name / Translation") },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true
+    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        ExposedDropdownMenuBox(
+            expanded = locationExpanded,
+            onExpandedChange = { locationExpanded = it },
+            modifier = Modifier.weight(1f)
+        ) {
+            OutlinedTextField(
+                value = locations.find { it.id == viewModel.selectedLocationId }?.name ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Location") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationExpanded) },
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
+            )
+            ExposedDropdownMenu(
+                expanded = locationExpanded,
+                onDismissRequest = { locationExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text("None") },
+                    onClick = {
+                        viewModel.selectedLocationId = null
+                        locationExpanded = false
+                    }
+                )
+                locations.forEach { location ->
+                    DropdownMenuItem(
+                        text = { Text(location.name) },
+                        onClick = {
+                            viewModel.selectedLocationId = location.id
+                            locationExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+        IconButton(
+            onClick = { showAddLocationDialog = true },
+            modifier = Modifier.align(Alignment.CenterVertically)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add location")
+        }
+    }
+
+    OutlinedTextField(
+        value = viewModel.soilType,
+        onValueChange = { viewModel.soilType = it },
+        label = { Text("Soil Type") },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true
+    )
+    OutlinedTextField(
+        value = viewModel.toxicity,
+        onValueChange = { viewModel.toxicity = it },
+        label = { Text("Toxicity") },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true
+    )
+    OutlinedTextField(
+        value = viewModel.potSizeCm,
+        onValueChange = { viewModel.potSizeCm = it },
+        label = { Text("Pot Size (cm)") },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+    )
+    OutlinedTextField(
+        value = viewModel.notes,
+        onValueChange = { viewModel.notes = it },
+        label = { Text("Notes") },
+        modifier = Modifier.fillMaxWidth(),
+        minLines = 3
+    )
+
+    if (showAddLocationDialog) {
+        AddLocationDialog(
+            onDismiss = { showAddLocationDialog = false },
+            onAdd = { name ->
+                viewModel.addLocation(name)
+                showAddLocationDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ReadOnlyContent(
+    plantWithPhotos: com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos?,
+    locationName: String?,
+    measurements: List<Measurement>,
+    auditLog: List<AuditLog>,
+    onMeasurements: () -> Unit
+) {
+    val plant = plantWithPhotos?.plant ?: return
+    val photos = plantWithPhotos.photos
+    val dateFormat = remember { SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()) }
+
+    if (photos.isNotEmpty()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            photos.take(4).forEach { photo ->
+                AsyncImage(
+                    model = File(photo.uri),
+                    contentDescription = null,
+                    modifier = Modifier.size(80.dp).clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            }
+        }
+    }
+
+    Text(plant.scientificName, style = MaterialTheme.typography.headlineSmall, fontStyle = FontStyle.Italic)
+    Text(plant.commonName, style = MaterialTheme.typography.titleLarge)
+    plant.localName?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+    Spacer(Modifier.height(4.dp))
+
+    InfoRow("Location", locationName ?: "—")
+    InfoRow("Soil Type", plant.soilType ?: "—")
+    InfoRow("Toxicity", plant.toxicity ?: "—")
+    InfoRow("Pot Size", plant.potSizeCm?.let { "${it} cm" } ?: "—")
+    plant.lastWateredAt?.let { InfoRow("Last Watered", dateFormat.format(Date(it))) }
+    plant.lastFertilizedAt?.let { InfoRow("Last Fertilized", dateFormat.format(Date(it))) }
+    plant.notes?.let {
+        Spacer(Modifier.height(4.dp))
+        Text("Notes", style = MaterialTheme.typography.labelLarge)
+        Text(it, style = MaterialTheme.typography.bodyMedium)
+    }
+
+    Spacer(Modifier.height(8.dp))
+
+    OutlinedButton(onClick = onMeasurements, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Default.Science, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text("Add Measurement")
+    }
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+    Text("Timeline", style = MaterialTheme.typography.titleMedium)
+
+    val timeline = buildTimeline(measurements, auditLog)
+    if (timeline.isEmpty()) {
+        Text("No entries yet.", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        timeline.forEach { entry ->
+            TimelineItem(entry, dateFormat)
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(120.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+private sealed class TimelineEntry(val timestamp: Long, val text: String)
+private class MeasurementTimelineEntry(m: Measurement) : TimelineEntry(m.measuredAt, buildString {
+    val parts = mutableListOf<String>()
+    m.soilMoisture?.let { parts.add("Moisture: $it%") }
+    m.light?.let { parts.add("Light: $it lux") }
+    m.ph?.let { parts.add("pH: $it") }
+    m.height?.let { parts.add("Height: ${it}cm") }
+    m.airTemperature?.let { parts.add("Air: ${it}°C") }
+    m.soilTemperature?.let { parts.add("Soil: ${it}°C") }
+    m.notes?.let { parts.add(it) }
+    append(parts.joinToString(" · "))
+})
+private class AuditTimelineEntry(a: AuditLog) : TimelineEntry(a.timestamp,
+    when (a.action) {
+        "WATERED" -> "Watered"
+        "FERTILIZED" -> "Fertilized"
+        "PLANT_CREATED" -> "Plant added"
+        "PLANT_UPDATED" -> "Details updated"
+        "PHOTO_ADDED" -> "Photo added"
+        "PHOTO_DELETED" -> "Photo removed"
+        "MEASUREMENT_ADDED" -> "Measurement recorded"
+        else -> a.action
+    }
+)
+
+private fun buildTimeline(measurements: List<Measurement>, audit: List<AuditLog>): List<TimelineEntry> {
+    val entries = mutableListOf<TimelineEntry>()
+    measurements.forEach { entries.add(MeasurementTimelineEntry(it)) }
+    audit.filter { it.action in listOf("WATERED", "FERTILIZED", "PLANT_CREATED", "PLANT_UPDATED") }
+        .forEach { entries.add(AuditTimelineEntry(it)) }
+    return entries.sortedByDescending { it.timestamp }
+}
+
+@Composable
+private fun TimelineItem(entry: TimelineEntry, dateFormat: SimpleDateFormat) {
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = dateFormat.format(Date(entry.timestamp)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(text = entry.text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun AddLocationDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Location") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Location name") },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { if (name.isNotBlank()) onAdd(name) }) { Text("Add") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
