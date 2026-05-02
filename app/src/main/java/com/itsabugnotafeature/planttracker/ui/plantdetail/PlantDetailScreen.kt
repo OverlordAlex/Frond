@@ -65,9 +65,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.itsabugnotafeature.planttracker.data.entity.AuditLog
 import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
+import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
 import com.itsabugnotafeature.planttracker.util.copyPhotoToInternalStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,7 +85,7 @@ fun PlantDetailScreen(
 ) {
     val plantWithPhotos by viewModel.plantWithPhotos.collectAsState()
     val measurements by viewModel.measurements.collectAsState()
-    val auditLog by viewModel.auditLog.collectAsState()
+    val wateringEvents by viewModel.wateringEvents.collectAsState()
     val locations by viewModel.locations.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -168,7 +168,7 @@ fun PlantDetailScreen(
                     plantWithPhotos = plantWithPhotos,
                     locationName = locations.find { it.id == plantWithPhotos?.plant?.locationId }?.name,
                     measurements = measurements,
-                    auditLog = auditLog,
+                    wateringEvents = wateringEvents,
                     onMeasurements = {
                         plantWithPhotos?.plant?.id?.let { onNavigateToMeasurements(it) }
                     }
@@ -352,7 +352,7 @@ private fun ReadOnlyContent(
     plantWithPhotos: com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos?,
     locationName: String?,
     measurements: List<Measurement>,
-    auditLog: List<AuditLog>,
+    wateringEvents: List<WateringEvent>,
     onMeasurements: () -> Unit
 ) {
     val plant = plantWithPhotos?.plant ?: return
@@ -404,7 +404,7 @@ private fun ReadOnlyContent(
     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
     Text("Timeline", style = MaterialTheme.typography.titleMedium)
 
-    val timeline = buildTimeline(measurements, auditLog)
+    val timeline = buildTimeline(measurements, wateringEvents)
     if (timeline.isEmpty()) {
         Text("No entries yet.", style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -437,24 +437,18 @@ private class MeasurementTimelineEntry(m: Measurement) : TimelineEntry(m.measure
     m.notes?.let { parts.add(it) }
     append(parts.joinToString(" · "))
 })
-private class AuditTimelineEntry(a: AuditLog) : TimelineEntry(a.timestamp,
-    when (a.action) {
-        "WATERED" -> "Watered"
-        "FERTILIZED" -> "Fertilized"
-        "PLANT_CREATED" -> "Plant added"
-        "PLANT_UPDATED" -> "Details updated"
-        "PHOTO_ADDED" -> "Photo added"
-        "PHOTO_DELETED" -> "Photo removed"
-        "MEASUREMENT_ADDED" -> "Measurement recorded"
-        else -> a.action
+private class WateringTimelineEntry(e: WateringEvent) : TimelineEntry(e.timestamp,
+    when (e.type) {
+        WateringEvent.TYPE_WATERED -> "Watered"
+        WateringEvent.TYPE_FERTILIZED -> "Fertilized"
+        else -> e.type
     }
 )
 
-private fun buildTimeline(measurements: List<Measurement>, audit: List<AuditLog>): List<TimelineEntry> {
+private fun buildTimeline(measurements: List<Measurement>, wateringEvents: List<WateringEvent>): List<TimelineEntry> {
     val entries = mutableListOf<TimelineEntry>()
     measurements.forEach { entries.add(MeasurementTimelineEntry(it)) }
-    audit.filter { it.action in listOf("WATERED", "FERTILIZED", "PLANT_CREATED", "PLANT_UPDATED") }
-        .forEach { entries.add(AuditTimelineEntry(it)) }
+    wateringEvents.forEach { entries.add(WateringTimelineEntry(it)) }
     return entries.sortedByDescending { it.timestamp }
 }
 

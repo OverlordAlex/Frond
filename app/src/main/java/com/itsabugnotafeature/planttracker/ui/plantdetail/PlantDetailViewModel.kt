@@ -7,11 +7,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.itsabugnotafeature.planttracker.data.entity.AuditLog
 import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.Plant
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
 import com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos
+import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
 import com.itsabugnotafeature.planttracker.data.repository.PlantRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,10 +45,10 @@ class PlantDetailViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     }
 
-    val auditLog: StateFlow<List<AuditLog>> = if (isNewPlant) {
+    val wateringEvents: StateFlow<List<WateringEvent>> = if (isNewPlant) {
         MutableStateFlow(emptyList())
     } else {
-        repository.getAuditLog(plantId)
+        repository.getWateringEvents(plantId)
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     }
 

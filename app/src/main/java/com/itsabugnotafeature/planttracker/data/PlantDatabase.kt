@@ -12,16 +12,19 @@ import com.itsabugnotafeature.planttracker.data.entity.Location
 import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.Plant
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
+import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
+import com.itsabugnotafeature.planttracker.data.dao.WateringEventDao
 
 @Database(
-    entities = [Plant::class, PlantPhoto::class, Measurement::class, AuditLog::class, Location::class],
-    version = 1,
+    entities = [Plant::class, PlantPhoto::class, Measurement::class, AuditLog::class, Location::class, WateringEvent::class],
+    version = 2,
     exportSchema = false
 )
 abstract class PlantDatabase : RoomDatabase() {
     abstract fun plantDao(): PlantDao
     abstract fun measurementDao(): MeasurementDao
     abstract fun auditLogDao(): AuditLogDao
+    abstract fun wateringEventDao(): WateringEventDao
 
     companion object {
         @Volatile
@@ -33,7 +36,8 @@ abstract class PlantDatabase : RoomDatabase() {
                     context.applicationContext,
                     PlantDatabase::class.java,
                     "plant_tracker.db"
-                ).build().also { INSTANCE = it }
+                ).fallbackToDestructiveMigration(true)
+                    .build().also { INSTANCE = it }
             }
         }
     }

@@ -29,7 +29,9 @@ data class Plant(
     val notes: String? = null,
     val lastWateredAt: Long? = null,
     val lastFertilizedAt: Long? = null,
-    val isArchived: Boolean = false,
+    val archivedAt: Long? = null,
+    val archiveReason: String? = null,
+    val archiveCause: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

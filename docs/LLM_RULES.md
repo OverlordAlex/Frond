@@ -14,3 +14,8 @@
 - No unnecessary comments
 - Functional first, aesthetic second
 - Audit all data mutations through repository
+
+## Domain Rules
+- Watering/fertilization events are per-plant data, tracked in their own table — NOT in the audit log
+- Audit log is for macro/lifecycle events only (plant created, updated, archived, measurement added)
+- Plant archival must capture a reason (given away, died, etc.) and an optional cause (suspected cause of death)

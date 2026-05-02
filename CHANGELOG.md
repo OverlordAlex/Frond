@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-05-02
+
+### Watering history & plant archival
+**LLM Instructions**: Create a dedicated `watering_events` table to track per-plant watering and fertilization history (type: WATERED/FERTILIZED, timestamp). Remove WATERED/FERTILIZED entries from audit log — audit log should only contain macro events (plant created, updated, archived, measurement added). Replace `isArchived: Boolean` on Plant with `archivedAt: Long?`, `archiveReason: String?` (given away, died, etc.), and `archiveCause: String?` (suspected cause). Add `archivePlant` DAO query and repository method. Update plant detail timeline to source watering events from the new table instead of audit log. Bump DB version with destructive migration.
+
 ## [0.1.0] - 2026-05-02
 
 ### Initial Setup
