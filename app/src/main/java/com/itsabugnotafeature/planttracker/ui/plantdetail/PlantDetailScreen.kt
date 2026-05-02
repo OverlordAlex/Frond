@@ -261,13 +261,25 @@ private fun EditModeContent(
 
     val context = LocalContext.current
 
-    OutlinedTextField(
-        value = viewModel.commonName, onValueChange = { viewModel.commonName = it },
-        label = { Text("Common Name *") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-        isError = viewModel.showValidationErrors && viewModel.commonName.isBlank(),
-        supportingText = if (viewModel.showValidationErrors && viewModel.commonName.isBlank())
-            {{ Text("Required") }} else null
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = viewModel.commonName, onValueChange = { viewModel.commonName = it },
+            label = { Text("Common Name *") }, modifier = Modifier.weight(1f), singleLine = true,
+            isError = viewModel.showValidationErrors && viewModel.commonName.isBlank(),
+            supportingText = if (viewModel.showValidationErrors && viewModel.commonName.isBlank())
+                {{ Text("Required") }} else null
+        )
+        if (viewModel.isLookingUp) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp).align(Alignment.CenterVertically),
+                strokeWidth = 2.dp)
+        } else {
+            IconButton(onClick = { viewModel.lookupLocalName() },
+                modifier = Modifier.align(Alignment.CenterVertically),
+                enabled = viewModel.scientificName.isNotBlank()) {
+                Icon(Icons.Default.Translate, contentDescription = "Look up German name via Wikidata")
+            }
+        }
+    }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -288,9 +300,9 @@ private fun EditModeContent(
     }
     if (viewModel.scientificName.isNotBlank()) {
         Row(modifier = Modifier.clickable {
-            val query = java.net.URLEncoder.encode(viewModel.scientificName, "UTF-8")
+            val wikiTitle = viewModel.scientificName.trim().replace(' ', '_')
             context.startActivity(Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://en.wikipedia.org/wiki/$query")))
+                Uri.parse("https://en.wikipedia.org/wiki/$wikiTitle")))
         }, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null,
                 modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
@@ -300,22 +312,10 @@ private fun EditModeContent(
         }
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = viewModel.localName, onValueChange = { viewModel.localName = it },
-            label = { Text("Local Name / Translation") }, modifier = Modifier.weight(1f), singleLine = true
-        )
-        if (viewModel.isTranslating) {
-            CircularProgressIndicator(modifier = Modifier.size(24.dp).align(Alignment.CenterVertically),
-                strokeWidth = 2.dp)
-        } else {
-            IconButton(onClick = { viewModel.translateCommonName() },
-                modifier = Modifier.align(Alignment.CenterVertically),
-                enabled = viewModel.commonName.isNotBlank()) {
-                Icon(Icons.Default.Translate, contentDescription = "Translate common name to German")
-            }
-        }
-    }
+    OutlinedTextField(
+        value = viewModel.localName, onValueChange = { viewModel.localName = it },
+        label = { Text("Local Name / Translation") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+    )
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         ExposedDropdownMenuBox(expanded = locationExpanded,

@@ -7,9 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.google.mlkit.nl.translate.TranslateLanguage
-import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.nl.translate.TranslatorOptions
 import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.Plant
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
@@ -23,7 +20,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
+import java.net.URLEncoder
 
 class PlantDetailViewModel(
     private val repository: PlantRepository,
@@ -74,7 +76,7 @@ class PlantDetailViewModel(
     var lastRepottedAt by mutableStateOf<Long?>(null)
     var notes by mutableStateOf("")
 
-    var isTranslating by mutableStateOf(false)
+    var isLookingUp by mutableStateOf(false)
         private set
 
     private val _pendingPhotoPaths = mutableStateListOf<String>()
@@ -194,31 +196,34 @@ class PlantDetailViewModel(
         }
     }
 
-    private var translator: com.google.mlkit.nl.translate.Translator? = null
+    fun lookupLocalName() {
+        val name = scientificName.trim()
+        if (name.isBlank()) return
+        isLookingUp = true
+        viewModelScope.launch {
+            try {
+                val deLabel = withContext(Dispatchers.IO) {
+                    val encoded = URLEncoder.encode(name, "UTF-8")
+                    val searchUrl = "https://www.wikidata.org/w/api.php" +
+                        "?action=wbsearchentities&search=$encoded&language=en&format=json&type=item"
+                    val searchJson = JSONObject(URL(searchUrl).readText())
+                    val results = searchJson.getJSONArray("search")
+                    if (results.length() == 0) return@withContext null
+                    val entityId = results.getJSONObject(0).getString("id")
 
-    fun translateCommonName() {
-        if (commonName.isBlank()) return
-        isTranslating = true
-        val options = TranslatorOptions.Builder()
-            .setSourceLanguage(TranslateLanguage.ENGLISH)
-            .setTargetLanguage(TranslateLanguage.GERMAN)
-            .build()
-        translator = Translation.getClient(options)
-        translator!!.downloadModelIfNeeded()
-            .addOnSuccessListener {
-                translator!!.translate(commonName)
-                    .addOnSuccessListener { result ->
-                        localName = result
-                        isTranslating = false
-                    }
-                    .addOnFailureListener { isTranslating = false }
+                    val entityUrl = "https://www.wikidata.org/w/api.php" +
+                        "?action=wbgetentities&ids=$entityId&languages=de&props=labels&format=json"
+                    val entityJson = JSONObject(URL(entityUrl).readText())
+                    val labels = entityJson.getJSONObject("entities")
+                        .getJSONObject(entityId).getJSONObject("labels")
+                    if (labels.has("de")) labels.getJSONObject("de").getString("value") else null
+                }
+                if (deLabel != null) localName = deLabel
+            } catch (_: Exception) {
+            } finally {
+                isLookingUp = false
             }
-            .addOnFailureListener { isTranslating = false }
-    }
-
-    override fun onCleared() {
-        translator?.close()
-        super.onCleared()
+        }
     }
 
     fun addLocation(name: String) {

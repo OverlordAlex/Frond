@@ -6,7 +6,7 @@
 - Room (KSP) for persistence
 - Navigation Compose with type-safe routes (Kotlin Serialization)
 - Coil 3 for image loading
-- ML Kit Translation (on-device) for local name translation
+- Wikidata API for local name lookup
 - Single Activity architecture
 
 ## Architecture

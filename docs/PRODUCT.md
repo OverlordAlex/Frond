@@ -21,7 +21,7 @@ Personal plant tracking application for managing houseplants. Single-user, not d
 - **Edit/Add mode**: Form with all plant fields, save/cancel
   - Required fields (scientific name, common name) validated before save — errors highlighted
   - Scientific name lookup: opens Wikipedia search in browser; verify link when name is entered
-  - Local name translation: ML Kit Translate button (English → German), on-device
+  - Local name lookup: Wikidata API button (uses scientific name to fetch German common name)
   - Location auto-selects newly created entries
 - **Archived mode**: Always read-only, shows removal details, undelete button in top bar
 - Timeline: all entries (measurements, watering, fertilization) are clickable to reveal delete
@@ -52,7 +52,7 @@ Personal plant tracking application for managing houseplants. Single-user, not d
 - No authentication needed
 
 ## AI / Smart Features
-- **Local name translation**: ML Kit Translation (on-device, ~30MB model download). English → German.
+- **Local name lookup**: Wikidata API query using scientific name to retrieve the German common name. Requires network.
 - **Scientific name lookup**: Browser-based Wikipedia search from common name; verification link for entered scientific name.
 
 ## Future Features

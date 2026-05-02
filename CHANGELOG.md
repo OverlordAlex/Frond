@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.0] - 2026-05-02
+
+### Replace ML Kit with Wikidata lookup, fix Wikipedia verify link
+**LLM Instructions**: (1) Remove ML Kit Translate dependency (`com.google.mlkit:translate`) from version catalog and `app/build.gradle.kts`. (2) In `PlantDetailViewModel`, remove ML Kit imports, `translator` field, `translateCommonName()`, and `onCleared()`. Rename `isTranslating` to `isLookingUp`. Add `lookupLocalName()` that queries Wikidata API in two steps on `Dispatchers.IO`: first `wbsearchentities` with the scientific name to get an entity ID, then `wbgetentities` with `languages=de&props=labels` to fetch the German label. Set `localName` to the result. Use `org.json.JSONObject` and `java.net.URL.readText()`. (3) In `PlantDetailScreen` `EditModeContent`: move the lookup button (Translate icon) into a `Row` with the common name field; enable it when `scientificName` is not blank; on click call `viewModel.lookupLocalName()`. Show `CircularProgressIndicator` during lookup. The local name field becomes a plain `OutlinedTextField` (no row/button). (4) Fix Wikipedia verify link: replace `URLEncoder.encode(scientificName)` with `scientificName.trim().replace(' ', '_')` — Wikipedia URLs use underscores, and `URLEncoder` converts spaces to `+` which breaks. (5) Update docs: replace ML Kit references with Wikidata in PRODUCT.md, CODING_STANDARDS.md, LLM_RULES.md.
+
 ## [0.6.0] - 2026-05-02
 
 ### ML Kit translation, scientific name lookup, docs cleanup

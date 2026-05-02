@@ -22,4 +22,4 @@
 - Deleting a watering/fertilization event must recalculate the plant's lastWateredAt/lastFertilizedAt from remaining events (query latest, or null if none remain)
 - When pot dimensions change during edit, auto-update lastRepottedAt to current time
 - Photos are copied to internal storage to decouple from gallery; photo URIs in DB reference internal paths
-- ML Kit Translator must be closed in ViewModel.onCleared()
+- Wikidata lookup uses scientific name as the query key (not common name) for accurate results
