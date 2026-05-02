@@ -15,18 +15,11 @@
 - Functional first, aesthetic second
 - Audit all data mutations through repository
 
-## Domain Rules
+## Data & Consistency Rules
 - Watering/fertilization events are per-plant data, tracked in their own table — NOT in the audit log
 - Audit log is for macro/lifecycle events only (plant created, updated, archived, measurement added)
-- Plant archival must capture a reason (given away, died, etc.) and an optional cause (suspected cause of death)
-- Archived plants remain in the list (greyscale, below a divider) — not hidden
-- Required fields (scientificName, commonName) must be validated before saving — highlight errors, don't silently fail
 - Toxicity is an enum stored as its name in the DB; display via string resources for translation support
-- When adding a new location, auto-select it in the dropdown
-- Water button has a 10-minute cooldown with haptic feedback and icon change
-- Fertilize via long-press with fill animation; same 10-minute cooldown as watering
-- Measurements require at least one value — don't allow saving empty entries
-- All timeline entries (measurements AND watering/fertilization) should be deletable
-- Provide quick photo add from read-only detail screen without entering edit mode
-- Deleting a watering/fertilization event must recalculate the plant's lastWateredAt/lastFertilizedAt from remaining events
+- Deleting a watering/fertilization event must recalculate the plant's lastWateredAt/lastFertilizedAt from remaining events (query latest, or null if none remain)
 - When pot dimensions change during edit, auto-update lastRepottedAt to current time
+- Photos are copied to internal storage to decouple from gallery; photo URIs in DB reference internal paths
+- ML Kit Translator must be closed in ViewModel.onCleared()

@@ -32,11 +32,16 @@ import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.AlertDialog
+import android.content.Intent
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.rememberDatePickerState
@@ -254,13 +259,8 @@ private fun EditModeContent(
         }
     }
 
-    OutlinedTextField(
-        value = viewModel.scientificName, onValueChange = { viewModel.scientificName = it },
-        label = { Text("Scientific Name *") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-        isError = viewModel.showValidationErrors && viewModel.scientificName.isBlank(),
-        supportingText = if (viewModel.showValidationErrors && viewModel.scientificName.isBlank())
-            {{ Text("Required") }} else null
-    )
+    val context = LocalContext.current
+
     OutlinedTextField(
         value = viewModel.commonName, onValueChange = { viewModel.commonName = it },
         label = { Text("Common Name *") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -268,10 +268,54 @@ private fun EditModeContent(
         supportingText = if (viewModel.showValidationErrors && viewModel.commonName.isBlank())
             {{ Text("Required") }} else null
     )
-    OutlinedTextField(
-        value = viewModel.localName, onValueChange = { viewModel.localName = it },
-        label = { Text("Local Name / Translation") }, modifier = Modifier.fillMaxWidth(), singleLine = true
-    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = viewModel.scientificName, onValueChange = { viewModel.scientificName = it },
+            label = { Text("Scientific Name *") }, modifier = Modifier.weight(1f), singleLine = true,
+            isError = viewModel.showValidationErrors && viewModel.scientificName.isBlank(),
+            supportingText = if (viewModel.showValidationErrors && viewModel.scientificName.isBlank())
+                {{ Text("Required") }} else null
+        )
+        IconButton(onClick = {
+            val query = java.net.URLEncoder.encode(
+                viewModel.commonName.ifBlank { "plant" } + " plant scientific name", "UTF-8")
+            context.startActivity(Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://en.wikipedia.org/w/index.php?search=$query")))
+        }, modifier = Modifier.align(Alignment.CenterVertically)) {
+            Icon(Icons.Default.TravelExplore, contentDescription = "Look up scientific name")
+        }
+    }
+    if (viewModel.scientificName.isNotBlank()) {
+        Row(modifier = Modifier.clickable {
+            val query = java.net.URLEncoder.encode(viewModel.scientificName, "UTF-8")
+            context.startActivity(Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://en.wikipedia.org/wiki/$query")))
+        }, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null,
+                modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(4.dp))
+            Text("Verify on Wikipedia", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary)
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = viewModel.localName, onValueChange = { viewModel.localName = it },
+            label = { Text("Local Name / Translation") }, modifier = Modifier.weight(1f), singleLine = true
+        )
+        if (viewModel.isTranslating) {
+            CircularProgressIndicator(modifier = Modifier.size(24.dp).align(Alignment.CenterVertically),
+                strokeWidth = 2.dp)
+        } else {
+            IconButton(onClick = { viewModel.translateCommonName() },
+                modifier = Modifier.align(Alignment.CenterVertically),
+                enabled = viewModel.commonName.isNotBlank()) {
+                Icon(Icons.Default.Translate, contentDescription = "Translate common name to German")
+            }
+        }
+    }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         ExposedDropdownMenuBox(expanded = locationExpanded,

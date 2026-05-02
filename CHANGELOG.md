@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0] - 2026-05-02
+
+### ML Kit translation, scientific name lookup, docs cleanup
+**LLM Instructions**: (1) Add ML Kit Translate dependency (`com.google.mlkit:translate:17.0.3`) to version catalog and `app/build.gradle.kts`. (2) In `PlantDetailViewModel`, add `isTranslating` state, a `translator` field, and `translateCommonName()` that uses ML Kit `Translation.getClient()` with English→German options, downloads model if needed, translates `commonName`, and sets result into `localName`. Close translator in `onCleared()`. (3) In `PlantDetailScreen` `EditModeContent`, reorder fields: common name first (unchanged), then scientific name in a `Row` with a `TravelExplore` icon button that opens Wikipedia search (`en.wikipedia.org/w/index.php?search=...`) for the common name + "plant scientific name". Below the scientific name field (when non-blank), add a "Verify on Wikipedia" clickable link with `AutoMirrored.Filled.OpenInNew` icon that opens `en.wikipedia.org/wiki/<scientificName>`. Then local name in a `Row` with a `Translate` icon button (or `CircularProgressIndicator` while `isTranslating`), disabled when common name is blank. (4) Clean up docs: move product-specific behavior rules from `LLM_RULES.md` to `PRODUCT.md` (water button cooldown, fertilize animation, validation rules, timeline delete, quick photo, etc.); keep only process, code, and data-consistency rules in `LLM_RULES.md`. Add ML Kit to `CODING_STANDARDS.md` stack. Add "AI / Smart Features" and "Future Features" sections to `PRODUCT.md`, noting image-based diagnosis as future.
+
 ## [0.5.0] - 2026-05-02
 
 ### Watering delete fix, last-repotted field, divider wording

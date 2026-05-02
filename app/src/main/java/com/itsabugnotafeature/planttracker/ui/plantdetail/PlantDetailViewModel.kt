@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
 import com.itsabugnotafeature.planttracker.data.entity.Measurement
 import com.itsabugnotafeature.planttracker.data.entity.Plant
 import com.itsabugnotafeature.planttracker.data.entity.PlantPhoto
@@ -70,6 +73,9 @@ class PlantDetailViewModel(
     var outerPotDescription by mutableStateOf("")
     var lastRepottedAt by mutableStateOf<Long?>(null)
     var notes by mutableStateOf("")
+
+    var isTranslating by mutableStateOf(false)
+        private set
 
     private val _pendingPhotoPaths = mutableStateListOf<String>()
     val pendingPhotoPaths: List<String> get() = _pendingPhotoPaths
@@ -186,6 +192,33 @@ class PlantDetailViewModel(
             }
             onSaved()
         }
+    }
+
+    private var translator: com.google.mlkit.nl.translate.Translator? = null
+
+    fun translateCommonName() {
+        if (commonName.isBlank()) return
+        isTranslating = true
+        val options = TranslatorOptions.Builder()
+            .setSourceLanguage(TranslateLanguage.ENGLISH)
+            .setTargetLanguage(TranslateLanguage.GERMAN)
+            .build()
+        translator = Translation.getClient(options)
+        translator!!.downloadModelIfNeeded()
+            .addOnSuccessListener {
+                translator!!.translate(commonName)
+                    .addOnSuccessListener { result ->
+                        localName = result
+                        isTranslating = false
+                    }
+                    .addOnFailureListener { isTranslating = false }
+            }
+            .addOnFailureListener { isTranslating = false }
+    }
+
+    override fun onCleared() {
+        translator?.close()
+        super.onCleared()
     }
 
     fun addLocation(name: String) {
