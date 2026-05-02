@@ -20,7 +20,7 @@ import com.itsabugnotafeature.planttracker.data.entity.WateringEvent
 
 @Database(
     entities = [Species::class, Plant::class, PlantPhoto::class, Measurement::class, AuditLog::class, Location::class, WateringEvent::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

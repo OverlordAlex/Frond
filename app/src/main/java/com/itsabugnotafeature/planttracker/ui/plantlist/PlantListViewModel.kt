@@ -6,13 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos
 import com.itsabugnotafeature.planttracker.data.repository.PlantRepository
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class PlantUiState(
     val plantWithPhotos: PlantWithPhotos,
-    val nextWateringMs: Long? = null
+    val nextWateringMs: Long? = null,
+    val locationLabel: String? = null
 ) {
     val urgency: Long get() = when {
         plantWithPhotos.plant.lastWateredAt == null -> Long.MIN_VALUE
@@ -24,10 +25,12 @@ data class PlantUiState(
 class PlantListViewModel(private val repository: PlantRepository) : ViewModel() {
 
     val activePlants = repository.getActivePlantsWithPhotos()
-        .map { list ->
-            list.map { pw ->
+        .combine(repository.getLocations()) { plants, locations ->
+            val locationMap = locations.associateBy { it.id }
+            plants.map { pw ->
                 val nextWatering = repository.getNextWateringEstimate(pw.plant.id)
-                PlantUiState(pw, nextWatering)
+                val location = pw.plant.locationId?.let { locationMap[it] }
+                PlantUiState(pw, nextWatering, location?.displayName)
             }.sortedBy { it.urgency }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

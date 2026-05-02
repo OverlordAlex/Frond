@@ -200,7 +200,7 @@ fun PlantDetailScreen(
             } else {
                 ReadOnlyContent(
                     plantWithPhotos = plantWithPhotos,
-                    locationName = locations.find { it.id == plantWithPhotos?.plant?.locationId }?.name,
+                    locationName = locations.find { it.id == plantWithPhotos?.plant?.locationId }?.displayName,
                     measurements = measurements,
                     wateringEvents = wateringEvents,
                     isArchived = viewModel.isArchived,
@@ -389,7 +389,7 @@ private fun EditModeContent(
         ExposedDropdownMenuBox(expanded = locationExpanded,
             onExpandedChange = { locationExpanded = it }, modifier = Modifier.weight(1f)) {
             OutlinedTextField(
-                value = locations.find { it.id == viewModel.selectedLocationId }?.name ?: "",
+                value = locations.find { it.id == viewModel.selectedLocationId }?.displayName ?: "",
                 onValueChange = {}, readOnly = true, label = { Text("Location") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = locationExpanded) },
                 modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true))
@@ -397,7 +397,7 @@ private fun EditModeContent(
                 DropdownMenuItem(text = { Text("None") }, onClick = {
                     viewModel.selectedLocationId = null; locationExpanded = false })
                 locations.forEach { location ->
-                    DropdownMenuItem(text = { Text(location.name) }, onClick = {
+                    DropdownMenuItem(text = { Text(location.displayName) }, onClick = {
                         viewModel.selectedLocationId = location.id; locationExpanded = false })
                 }
             }
@@ -481,7 +481,7 @@ private fun EditModeContent(
 
     if (showAddLocationDialog) {
         AddLocationDialog(onDismiss = { showAddLocationDialog = false },
-            onAdd = { name -> viewModel.addLocation(name); showAddLocationDialog = false })
+            onAdd = { room, spot -> viewModel.addLocation(room, spot); showAddLocationDialog = false })
     }
 }
 
@@ -747,16 +747,28 @@ private fun ArchiveDialog(onDismiss: () -> Unit, onConfirm: (reason: String, cau
 }
 
 @Composable
-private fun AddLocationDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+private fun AddLocationDialog(onDismiss: () -> Unit, onAdd: (room: String, spot: String?) -> Unit) {
+    var room by remember { mutableStateOf("") }
+    var spot by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add Location") },
         text = {
-            OutlinedTextField(value = name, onValueChange = { name = it },
-                label = { Text("Location name") }, singleLine = true)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = room, onValueChange = { room = it },
+                    label = { Text("Room *") }, singleLine = true,
+                    placeholder = { Text("e.g. Office, Bedroom") })
+                OutlinedTextField(value = spot, onValueChange = { spot = it },
+                    label = { Text("Spot") }, singleLine = true,
+                    placeholder = { Text("e.g. Windowsill, Bookshelf") })
+            }
         },
-        confirmButton = { TextButton(onClick = { if (name.isNotBlank()) onAdd(name) }) { Text("Add") } },
+        confirmButton = {
+            TextButton(
+                onClick = { if (room.isNotBlank()) onAdd(room.trim(), spot.trim().ifBlank { null }) },
+                enabled = room.isNotBlank()
+            ) { Text("Add") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }

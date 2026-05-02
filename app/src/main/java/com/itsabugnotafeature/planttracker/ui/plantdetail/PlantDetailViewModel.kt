@@ -295,9 +295,9 @@ class PlantDetailViewModel(
         }
     }
 
-    fun addLocation(name: String) {
+    fun addLocation(room: String, spot: String?) {
         viewModelScope.launch {
-            val id = repository.addLocation(name)
+            val id = repository.addLocation(room, spot)
             selectedLocationId = id
         }
     }

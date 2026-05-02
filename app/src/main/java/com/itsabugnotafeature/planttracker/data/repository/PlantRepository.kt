@@ -156,8 +156,8 @@ class PlantRepository(db: PlantDatabase) {
         plantDao.deletePhoto(photo)
     }
 
-    suspend fun addLocation(name: String): Long {
-        return plantDao.insertLocation(Location(name = name))
+    suspend fun addLocation(room: String, spot: String?): Long {
+        return plantDao.insertLocation(Location(room = room, spot = spot?.ifBlank { null }))
     }
 
     suspend fun seedSpecies(speciesList: List<Species>) {

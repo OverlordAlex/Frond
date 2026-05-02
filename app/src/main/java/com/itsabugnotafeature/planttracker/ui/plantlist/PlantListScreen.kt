@@ -211,8 +211,16 @@ private fun ActivePlantCard(
             ) {
                 Text(plantWithPhotos.species.scientificName, style = MaterialTheme.typography.titleMedium,
                     fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(plantWithPhotos.species.commonName, style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(plantWithPhotos.species.commonName, style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false))
+                    uiState.locationLabel?.let { loc ->
+                        Text(" · $loc", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
 
                 val now = System.currentTimeMillis()
                 val daysSinceWatered = plant.lastWateredAt?.let {

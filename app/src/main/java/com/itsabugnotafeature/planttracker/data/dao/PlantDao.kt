@@ -56,7 +56,7 @@ interface PlantDao {
     @Delete
     suspend fun deletePhoto(photo: PlantPhoto)
 
-    @Query("SELECT * FROM locations ORDER BY name ASC")
+    @Query("SELECT * FROM locations ORDER BY room ASC, spot ASC")
     fun getAllLocations(): Flow<List<Location>>
 
     @Insert
