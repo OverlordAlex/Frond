@@ -20,6 +20,10 @@ private val DarkColorScheme = darkColorScheme(
     onTertiary = Color(0xFF003733),
     tertiaryContainer = Color(0xFF00695C),
     onTertiaryContainer = TealGreenContainer,
+    error = Color(0xFF00796B),
+    onError = Color.White,
+    errorContainer = Color(0xFF004D40),
+    onErrorContainer = TealGreenContainer,
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -41,10 +45,15 @@ private val LightColorScheme = lightColorScheme(
     onSurface = Color(0xFF1B1B1F),
     surfaceVariant = LightGreenSurfaceVariant,
     onSurfaceVariant = Color(0xFF49454F),
-    error = Color(0xFFBA1A1A),
+    surfaceContainerLowest = Color(0xFFF8FCF3),
+    surfaceContainerLow = Color(0xFFF2F8ED),
+    surfaceContainer = Color(0xFFEDF4E8),
+    surfaceContainerHigh = Color(0xFFE7F0E2),
+    surfaceContainerHighest = Color(0xFFE1ECDC),
+    error = Color(0xFF00796B),
     onError = Color.White,
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
+    errorContainer = Color(0xFFB2DFDB),
+    onErrorContainer = Color(0xFF00413B),
     outline = Color(0xFF79747E),
     outlineVariant = Color(0xFFC4C7C5),
 )

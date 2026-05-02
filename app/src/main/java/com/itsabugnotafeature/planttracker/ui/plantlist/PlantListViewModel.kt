@@ -3,16 +3,33 @@ package com.itsabugnotafeature.planttracker.ui.plantlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.itsabugnotafeature.planttracker.data.entity.PlantWithPhotos
 import com.itsabugnotafeature.planttracker.data.repository.PlantRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class PlantUiState(
+    val plantWithPhotos: PlantWithPhotos,
+    val nextWateringMs: Long? = null
+) {
+    val urgency: Long get() = when {
+        plantWithPhotos.plant.lastWateredAt == null -> Long.MIN_VALUE
+        nextWateringMs != null -> nextWateringMs
+        else -> Long.MAX_VALUE
+    }
+}
+
 class PlantListViewModel(private val repository: PlantRepository) : ViewModel() {
 
     val activePlants = repository.getActivePlantsWithPhotos()
-        .map { list -> list.sortedBy { it.species.commonName.lowercase() } }
+        .map { list ->
+            list.map { pw ->
+                val nextWatering = repository.getNextWateringEstimate(pw.plant.id)
+                PlantUiState(pw, nextWatering)
+            }.sortedBy { it.urgency }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val archivedPlants = repository.getArchivedPlantsWithPhotos()

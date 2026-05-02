@@ -1,6 +1,5 @@
 package com.itsabugnotafeature.planttracker.ui.plantdetail
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -98,6 +97,23 @@ class PlantDetailViewModel(
         selectedLocationId != null || soilType.isNotBlank() || notes.isNotBlank() ||
         potDiameterCm.isNotBlank() || potDepthCm.isNotBlank() ||
         outerPotDescription.isNotBlank() || _pendingPhotoPaths.isNotEmpty()
+
+    val hasChanges: Boolean get() {
+        val pw = plantWithPhotos.value ?: return false
+        val plant = pw.plant
+        val species = pw.species
+        return commonName != species.commonName ||
+            scientificName != species.scientificName ||
+            selectedToxicity != Toxicity.fromDbValue(species.toxicity) ||
+            selectedLocationId != plant.locationId ||
+            soilType != (plant.soilType ?: "") ||
+            potDiameterCm != (plant.potDiameterCm?.toString() ?: "") ||
+            potDepthCm != (plant.potDepthCm?.toString() ?: "") ||
+            outerPotDescription != (plant.outerPotDescription ?: "") ||
+            lastRepottedAt != plant.lastRepottedAt ||
+            notes != (plant.notes ?: "") ||
+            _pendingPhotoPaths.isNotEmpty()
+    }
 
     // Species autocomplete
     private val _commonNameQuery = MutableStateFlow("")
@@ -272,8 +288,7 @@ class PlantDetailViewModel(
                         repository.updateSpeciesLocalNames(id, names)
                     }
                 }
-            } catch (e: Exception) {
-                Log.e("TEST", e.message, e)
+            } catch (_: Exception) {
             } finally {
                 isLookingUp = false
             }

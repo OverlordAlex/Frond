@@ -145,9 +145,14 @@ fun PlantDetailScreen(
                 ),
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (viewModel.isEditing && !viewModel.isNewPlant) viewModel.cancelEditing()
-                        else if (viewModel.isNewPlant && viewModel.hasUnsavedData) showDiscardDialog = true
-                        else onNavigateBack()
+                        when {
+                            viewModel.isEditing && !viewModel.isNewPlant -> {
+                                if (viewModel.hasChanges) showDiscardDialog = true
+                                else viewModel.cancelEditing()
+                            }
+                            viewModel.isNewPlant && viewModel.hasUnsavedData -> showDiscardDialog = true
+                            else -> onNavigateBack()
+                        }
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
@@ -226,9 +231,13 @@ fun PlantDetailScreen(
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
             title = { Text("Discard changes?") },
-            text = { Text("You have unsaved plant details. Going back will discard them.") },
+            text = { Text("You have unsaved changes. Going back will discard them.") },
             confirmButton = {
-                TextButton(onClick = { showDiscardDialog = false; onNavigateBack() }) {
+                TextButton(onClick = {
+                    showDiscardDialog = false
+                    if (viewModel.isNewPlant) onNavigateBack()
+                    else viewModel.cancelEditing()
+                }) {
                     Text("Discard")
                 }
             },
@@ -594,7 +603,7 @@ private fun ReadOnlyContent(
         OutlinedButton(onClick = onMeasurements, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Science, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Add Measurement")
+            Text("Add Note")
         }
     }
 

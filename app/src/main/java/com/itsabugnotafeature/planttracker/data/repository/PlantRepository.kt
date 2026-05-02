@@ -133,6 +133,21 @@ class PlantRepository(db: PlantDatabase) {
         }
     }
 
+    suspend fun getNextWateringEstimate(plantId: Long): Long? {
+        val timestamps = wateringEventDao.getWateringTimestamps(plantId)
+        if (timestamps.size < 3) return null
+        val intervals = timestamps.zipWithNext { a, b -> b - a }
+        var weightedSum = 0.0
+        var weightTotal = 0.0
+        intervals.forEachIndexed { index, interval ->
+            val weight = (index + 1).toDouble()
+            weightedSum += weight * interval
+            weightTotal += weight
+        }
+        val avgInterval = (weightedSum / weightTotal).toLong()
+        return timestamps.last() + avgInterval
+    }
+
     suspend fun addPhoto(photo: PlantPhoto): Long {
         return plantDao.insertPhoto(photo)
     }

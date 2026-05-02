@@ -71,9 +71,11 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.absoluteValue
 
 private const val COOLDOWN_MS = 10 * 60 * 1000L
 private const val LONG_PRESS_FILL_MS = 600
+private const val DAY_MS = 1000L * 60 * 60 * 24
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,12 +120,12 @@ fun PlantListScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(activePlants, key = { it.plant.id }) { plantWithPhotos ->
+                items(activePlants, key = { it.plantWithPhotos.plant.id }) { uiState ->
                     ActivePlantCard(
-                        plantWithPhotos = plantWithPhotos,
-                        onCardClick = { onPlantClick(plantWithPhotos.plant.id) },
-                        onWater = { viewModel.waterPlant(plantWithPhotos.plant.id) },
-                        onFertilize = { viewModel.fertilizePlant(plantWithPhotos.plant.id) }
+                        uiState = uiState,
+                        onCardClick = { onPlantClick(uiState.plantWithPhotos.plant.id) },
+                        onWater = { viewModel.waterPlant(uiState.plantWithPhotos.plant.id) },
+                        onFertilize = { viewModel.fertilizePlant(uiState.plantWithPhotos.plant.id) }
                     )
                 }
                 if (archivedPlants.isNotEmpty()) {
@@ -153,12 +155,13 @@ fun PlantListScreen(
 
 @Composable
 private fun ActivePlantCard(
-    plantWithPhotos: PlantWithPhotos,
+    uiState: PlantUiState,
     onCardClick: () -> Unit,
     onWater: () -> Unit,
     onFertilize: () -> Unit
 ) {
-    val plant = plantWithPhotos.plant
+    val plant = uiState.plantWithPhotos.plant
+    val plantWithPhotos = uiState.plantWithPhotos
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
@@ -211,11 +214,12 @@ private fun ActivePlantCard(
                 Text(plantWithPhotos.species.commonName, style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
 
+                val now = System.currentTimeMillis()
                 val daysSinceWatered = plant.lastWateredAt?.let {
-                    ((System.currentTimeMillis() - it) / (1000L * 60 * 60 * 24)).toInt()
+                    ((now - it) / DAY_MS).toInt()
                 }
                 val daysSinceFertilized = plant.lastFertilizedAt?.let {
-                    ((System.currentTimeMillis() - it) / (1000L * 60 * 60 * 24)).toInt()
+                    ((now - it) / DAY_MS).toInt()
                 }
 
                 val waterText = when {
@@ -230,17 +234,35 @@ private fun ActivePlantCard(
                     daysSinceFertilized == 1 -> "Fed yesterday"
                     else -> "Fed ${daysSinceFertilized}d ago"
                 }
-                val statusText = if (fertText != null) "$waterText · $fertText" else waterText
+
+                val predictionText = uiState.nextWateringMs?.let { nextMs ->
+                    val daysUntil = ((nextMs - now) / DAY_MS.toFloat())
+                    when {
+                        daysUntil < -1 -> "Overdue by ${(-daysUntil).toInt()}d"
+                        daysUntil < 0 -> "Due today"
+                        daysUntil < 1 -> "Due tomorrow"
+                        else -> "Next in ~${daysUntil.toInt()}d"
+                    }
+                }
+
+                val statusParts = mutableListOf(waterText)
+                predictionText?.let { statusParts.add(it) }
+                fertText?.let { statusParts.add(it) }
+                val statusText = statusParts.joinToString(" · ")
+
+                val isOverdue = uiState.nextWateringMs?.let { it < now } ?: false
+                val statusColor = when {
+                    daysSinceWatered == null -> MaterialTheme.colorScheme.tertiary
+                    isOverdue -> MaterialTheme.colorScheme.tertiary
+                    daysSinceWatered > 3 -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
 
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = when {
-                        daysSinceWatered == null || daysSinceWatered > 7 -> MaterialTheme.colorScheme.error
-                        daysSinceWatered > 3 -> MaterialTheme.colorScheme.tertiary
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    color = statusColor
                 )
             }
 

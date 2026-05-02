@@ -20,4 +20,7 @@ interface WateringEventDao {
 
     @Query("SELECT timestamp FROM watering_events WHERE plantId = :plantId AND type = :type ORDER BY timestamp DESC LIMIT 1")
     suspend fun getLatestTimestamp(plantId: Long, type: String): Long?
+
+    @Query("SELECT timestamp FROM watering_events WHERE plantId = :plantId AND type = 'WATERED' ORDER BY timestamp ASC")
+    suspend fun getWateringTimestamps(plantId: Long): List<Long>
 }
