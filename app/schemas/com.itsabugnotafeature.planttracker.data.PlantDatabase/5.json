@@ -1,0 +1,977 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 5,
+    "identityHash": "32927c63c5bad56aef498b84d2948a7e",
+    "entities": [
+      {
+        "tableName": "species",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `scientificName` TEXT NOT NULL, `commonName` TEXT NOT NULL, `toxicity` TEXT, `localNames` TEXT NOT NULL, `family` TEXT, `familyCommonName` TEXT, `category` TEXT, `ligneousType` TEXT, `duration` TEXT, `nativeRegion` TEXT, `flowerColor` TEXT, `foliageColor` TEXT, `leafRetention` INTEGER, `imageUrl` TEXT, `minLightLux` INTEGER, `maxLightLux` INTEGER, `minTempC` REAL, `maxTempC` REAL, `minHumidity` INTEGER, `maxHumidity` INTEGER, `minSoilMoisture` INTEGER, `maxSoilMoisture` INTEGER, `minDli` REAL, `maxDli` REAL, `minPh` REAL, `maxPh` REAL, `growthRate` TEXT, `maxHeightCm` INTEGER, `bloomMonths` TEXT, `growthDescription` TEXT, `lightLevel` INTEGER, `atmosphericHumidity` INTEGER, `bloomingInfo` TEXT, `colorInfo` TEXT, `sizeInfo` TEXT, `sunlightNotes` TEXT, `wateringNotes` TEXT, `soilNotes` TEXT, `fertilizationNotes` TEXT, `pruningNotes` TEXT, `autoDescription` TEXT, `careDataFetchedAt` INTEGER, `careDataSkipped` INTEGER NOT NULL, `careAliasName` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scientificName",
+            "columnName": "scientificName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commonName",
+            "columnName": "commonName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "toxicity",
+            "columnName": "toxicity",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "localNames",
+            "columnName": "localNames",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "family",
+            "columnName": "family",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "familyCommonName",
+            "columnName": "familyCommonName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ligneousType",
+            "columnName": "ligneousType",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "duration",
+            "columnName": "duration",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nativeRegion",
+            "columnName": "nativeRegion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "flowerColor",
+            "columnName": "flowerColor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "foliageColor",
+            "columnName": "foliageColor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "leafRetention",
+            "columnName": "leafRetention",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "minLightLux",
+            "columnName": "minLightLux",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "maxLightLux",
+            "columnName": "maxLightLux",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "minTempC",
+            "columnName": "minTempC",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "maxTempC",
+            "columnName": "maxTempC",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "minHumidity",
+            "columnName": "minHumidity",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "maxHumidity",
+            "columnName": "maxHumidity",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "minSoilMoisture",
+            "columnName": "minSoilMoisture",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "maxSoilMoisture",
+            "columnName": "maxSoilMoisture",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "minDli",
+            "columnName": "minDli",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "maxDli",
+            "columnName": "maxDli",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "minPh",
+            "columnName": "minPh",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "maxPh",
+            "columnName": "maxPh",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "growthRate",
+            "columnName": "growthRate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "maxHeightCm",
+            "columnName": "maxHeightCm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bloomMonths",
+            "columnName": "bloomMonths",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "growthDescription",
+            "columnName": "growthDescription",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lightLevel",
+            "columnName": "lightLevel",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "atmosphericHumidity",
+            "columnName": "atmosphericHumidity",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bloomingInfo",
+            "columnName": "bloomingInfo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "colorInfo",
+            "columnName": "colorInfo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sizeInfo",
+            "columnName": "sizeInfo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sunlightNotes",
+            "columnName": "sunlightNotes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "wateringNotes",
+            "columnName": "wateringNotes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "soilNotes",
+            "columnName": "soilNotes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fertilizationNotes",
+            "columnName": "fertilizationNotes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pruningNotes",
+            "columnName": "pruningNotes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "autoDescription",
+            "columnName": "autoDescription",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "careDataFetchedAt",
+            "columnName": "careDataFetchedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "careDataSkipped",
+            "columnName": "careDataSkipped",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "careAliasName",
+            "columnName": "careAliasName",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "plants",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `speciesId` INTEGER NOT NULL, `locationId` INTEGER, `soilType` TEXT, `potDiameterCm` REAL, `potDepthCm` REAL, `outerPotDescription` TEXT, `lastRepottedAt` INTEGER, `notes` TEXT, `lastWateredAt` INTEGER, `lastFertilizedAt` INTEGER, `archivedAt` INTEGER, `archiveReason` TEXT, `archiveCause` TEXT, `acquiredAt` INTEGER, `potGroupId` TEXT, `potName` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, FOREIGN KEY(`speciesId`) REFERENCES `species`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`locationId`) REFERENCES `locations`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "speciesId",
+            "columnName": "speciesId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "locationId",
+            "columnName": "locationId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "soilType",
+            "columnName": "soilType",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "potDiameterCm",
+            "columnName": "potDiameterCm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "potDepthCm",
+            "columnName": "potDepthCm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "outerPotDescription",
+            "columnName": "outerPotDescription",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastRepottedAt",
+            "columnName": "lastRepottedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lastWateredAt",
+            "columnName": "lastWateredAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastFertilizedAt",
+            "columnName": "lastFertilizedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "archivedAt",
+            "columnName": "archivedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "archiveReason",
+            "columnName": "archiveReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "archiveCause",
+            "columnName": "archiveCause",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "acquiredAt",
+            "columnName": "acquiredAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "potGroupId",
+            "columnName": "potGroupId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "potName",
+            "columnName": "potName",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plants_speciesId",
+            "unique": false,
+            "columnNames": [
+              "speciesId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plants_speciesId` ON `${TABLE_NAME}` (`speciesId`)"
+          },
+          {
+            "name": "index_plants_locationId",
+            "unique": false,
+            "columnNames": [
+              "locationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plants_locationId` ON `${TABLE_NAME}` (`locationId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "species",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "speciesId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "locations",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "locationId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plant_photos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plantId` INTEGER NOT NULL, `occupantId` INTEGER, `uri` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `takenAt` INTEGER, FOREIGN KEY(`plantId`) REFERENCES `plants`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantId",
+            "columnName": "plantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occupantId",
+            "columnName": "occupantId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "uri",
+            "columnName": "uri",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "takenAt",
+            "columnName": "takenAt",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plant_photos_plantId",
+            "unique": false,
+            "columnNames": [
+              "plantId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plant_photos_plantId` ON `${TABLE_NAME}` (`plantId`)"
+          },
+          {
+            "name": "index_plant_photos_occupantId",
+            "unique": false,
+            "columnNames": [
+              "occupantId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plant_photos_occupantId` ON `${TABLE_NAME}` (`occupantId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plants",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plantId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "measurements",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plantId` INTEGER NOT NULL, `measuredAt` INTEGER NOT NULL, `soilMoisture` REAL, `light` REAL, `ph` REAL, `height` REAL, `airTemperature` REAL, `soilTemperature` REAL, `humidity` REAL, `notes` TEXT, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`plantId`) REFERENCES `plants`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantId",
+            "columnName": "plantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "measuredAt",
+            "columnName": "measuredAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "soilMoisture",
+            "columnName": "soilMoisture",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "light",
+            "columnName": "light",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "ph",
+            "columnName": "ph",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "height",
+            "columnName": "height",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "airTemperature",
+            "columnName": "airTemperature",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "soilTemperature",
+            "columnName": "soilTemperature",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "humidity",
+            "columnName": "humidity",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_measurements_plantId",
+            "unique": false,
+            "columnNames": [
+              "plantId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_measurements_plantId` ON `${TABLE_NAME}` (`plantId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plants",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plantId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "audit_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plantId` INTEGER, `action` TEXT NOT NULL, `details` TEXT, `timestamp` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantId",
+            "columnName": "plantId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "action",
+            "columnName": "action",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "details",
+            "columnName": "details",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "locations",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `room` TEXT NOT NULL, `spot` TEXT, `isOutdoors` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "room",
+            "columnName": "room",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "spot",
+            "columnName": "spot",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isOutdoors",
+            "columnName": "isOutdoors",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "watering_events",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plantId` INTEGER NOT NULL, `type` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, FOREIGN KEY(`plantId`) REFERENCES `plants`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantId",
+            "columnName": "plantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_watering_events_plantId",
+            "unique": false,
+            "columnNames": [
+              "plantId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_watering_events_plantId` ON `${TABLE_NAME}` (`plantId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plants",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plantId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "ai_diagnosis_logs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plantId` INTEGER NOT NULL, `prompt` TEXT NOT NULL, `response` TEXT NOT NULL, `hadImage` INTEGER NOT NULL, `modelVersion` TEXT, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`plantId`) REFERENCES `plants`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantId",
+            "columnName": "plantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "prompt",
+            "columnName": "prompt",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "response",
+            "columnName": "response",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hadImage",
+            "columnName": "hadImage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modelVersion",
+            "columnName": "modelVersion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ai_diagnosis_logs_plantId",
+            "unique": false,
+            "columnNames": [
+              "plantId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ai_diagnosis_logs_plantId` ON `${TABLE_NAME}` (`plantId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plants",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plantId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plant_occupants",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plantId` INTEGER NOT NULL, `speciesId` INTEGER NOT NULL, `acquiredAt` INTEGER, `archivedAt` INTEGER, `archiveReason` TEXT, `archiveCause` TEXT, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`plantId`) REFERENCES `plants`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`speciesId`) REFERENCES `species`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plantId",
+            "columnName": "plantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "speciesId",
+            "columnName": "speciesId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "acquiredAt",
+            "columnName": "acquiredAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "archivedAt",
+            "columnName": "archivedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "archiveReason",
+            "columnName": "archiveReason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "archiveCause",
+            "columnName": "archiveCause",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plant_occupants_plantId",
+            "unique": false,
+            "columnNames": [
+              "plantId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plant_occupants_plantId` ON `${TABLE_NAME}` (`plantId`)"
+          },
+          {
+            "name": "index_plant_occupants_speciesId",
+            "unique": false,
+            "columnNames": [
+              "speciesId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plant_occupants_speciesId` ON `${TABLE_NAME}` (`speciesId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plants",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plantId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "species",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "speciesId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "occupant_events",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `occupantId` INTEGER NOT NULL, `type` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, `value` REAL, `notes` TEXT, FOREIGN KEY(`occupantId`) REFERENCES `plant_occupants`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occupantId",
+            "columnName": "occupantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_occupant_events_occupantId",
+            "unique": false,
+            "columnNames": [
+              "occupantId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_occupant_events_occupantId` ON `${TABLE_NAME}` (`occupantId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plant_occupants",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "occupantId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '32927c63c5bad56aef498b84d2948a7e')"
+    ]
+  }
+}

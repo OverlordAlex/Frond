@@ -38,6 +38,10 @@ data class Plant(
     val archivedAt: Long? = null,
     val archiveReason: String? = null,
     val archiveCause: String? = null,
+    val acquiredAt: Long? = null,
+    val potGroupId: String? = null,
+    val potName: String? = null,
+    val placement: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

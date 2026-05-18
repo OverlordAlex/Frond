@@ -9,4 +9,22 @@ object PlantListRoute
 data class PlantDetailRoute(val plantId: Long = 0L)
 
 @Serializable
-data class MeasurementEntryRoute(val plantId: Long)
+data class MeasurementEntryRoute(val plantId: Long, val measurementId: Long = 0L)
+
+@Serializable
+data class HealthCheckRoute(val plantId: Long)
+
+@Serializable
+object DebugLogRoute
+
+@Serializable
+object SettingsRoute
+
+@Serializable
+object SpeciesExplorerRoute
+
+@Serializable
+object InsightsRoute
+
+@Serializable
+object AchievementsRoute

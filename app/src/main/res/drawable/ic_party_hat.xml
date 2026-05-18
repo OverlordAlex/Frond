@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Cone body -->
+    <path
+        android:pathData="M12,2 L5,22 L19,22 Z"
+        android:fillColor="#FF6B35"/>
+    <!-- Stripe 1 -->
+    <path
+        android:pathData="M10.5,8 L7.5,18 L9,18 L11.5,8 Z"
+        android:fillColor="#FFD700"/>
+    <!-- Stripe 2 -->
+    <path
+        android:pathData="M13,8 L10.5,18 L12,18 L14,8 Z"
+        android:fillColor="#FFD700"/>
+    <!-- Pom-pom -->
+    <path
+        android:pathData="M12,2 m-2,0 a2,2 0,1 1,4 0 a2,2 0,1 1,-4 0"
+        android:fillColor="#FF1744"/>
+    <!-- Elastic strap -->
+    <path
+        android:pathData="M5,22 Q12,20 19,22"
+        android:strokeColor="#B0BEC5"
+        android:strokeWidth="0.8"
+        android:fillColor="@android:color/transparent"/>
+</vector>

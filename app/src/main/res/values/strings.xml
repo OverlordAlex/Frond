@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">PlantTracker</string>
+    <string name="app_name">Frond</string>
 
     <string name="toxicity_unknown">Unknown</string>
     <string name="toxicity_non_toxic">Non Toxic</string>
@@ -8,5 +8,9 @@
 
     <string name="archive_given_away">Given Away</string>
     <string name="archive_died">Died</string>
+    <string name="archive_never_had">Was never in collection</string>
     <string name="archive_other">Other</string>
+
+    <string name="small_widget_description">Shows how many plants need watering or days until next</string>
+    <string name="large_widget_description">Plant of the day with watering overview and locations</string>
 </resources>

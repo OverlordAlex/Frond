@@ -15,12 +15,14 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("plantId")]
+    indices = [Index("plantId"), Index("occupantId")]
 )
 data class PlantPhoto(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val plantId: Long,
+    val occupantId: Long? = null,
     val uri: String,
     val sortOrder: Int = 0,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val takenAt: Long? = null
 )

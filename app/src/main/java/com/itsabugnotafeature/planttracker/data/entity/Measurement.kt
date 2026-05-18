@@ -15,7 +15,7 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("plantId")]
+    indices = [Index("plantId"), Index("measuredAt")]
 )
 data class Measurement(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -24,9 +24,10 @@ data class Measurement(
     val soilMoisture: Float? = null,
     val light: Float? = null,
     val ph: Float? = null,
-    val height: Float? = null,
     val airTemperature: Float? = null,
     val soilTemperature: Float? = null,
+    val humidity: Float? = null,
     val notes: String? = null,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val isRawLightReading: Boolean = false
 )

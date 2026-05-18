@@ -1,0 +1,42 @@
+---
+description: Database schema safety — treat the user's database as populated production data
+globs: "**/data/**/*.kt"
+alwaysApply: false
+---
+
+# Database Schema Safety
+
+The database is at **version 1** (production baseline). Users have populated data that must be preserved.
+
+## Rules
+
+- **Never** use `fallbackToDestructiveMigration`. The app uses explicit Room migrations only.
+- **Never** drop or rename tables/columns that contain user data.
+- When adding a new column, provide a `Migration(N, N+1)` that uses `ALTER TABLE ... ADD COLUMN` with a sensible default.
+- When adding a new entity/table, provide a migration with `CREATE TABLE`.
+- Increment the `version` in `PlantDatabase` by exactly 1 per migration.
+- Keep `exportSchema = true` so Room generates JSON schema files for migration validation.
+- Schema JSON files live in `app/schemas/` — commit them alongside migration code.
+
+## Example: adding a nullable column
+
+```kotlin
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE species ADD COLUMN newField TEXT DEFAULT NULL")
+    }
+}
+// Register in PlantDatabase.getInstance: .addMigrations(MIGRATION_1_2)
+```
+
+## User-controlled fields
+
+These fields are entered or curated by the user and must **never** be silently overwritten, reset, or dropped:
+
+- `Plant.notes`, `Plant.soilType`, `Plant.potDiameterCm`, `Plant.potDepthCm`, `Plant.outerPotDescription`, `Plant.acquiredAt`, `Plant.lastRepottedAt`
+- `Species.commonName`, `Species.scientificName`, `Species.localNames`, `Species.toxicity`
+- `Measurement.*` (all sensor readings and notes)
+- `WateringEvent.*`, `PlantPhoto.*`, `Location.*`
+- `Plant.archivedAt`, `Plant.archiveReason`, `Plant.archiveCause`
+
+API-sourced or auto-generated fields (e.g. `Species.imageUrl`, `Species.autoDescription`, `Species.careDataFetchedAt`) may be re-derived, but prefer preserving existing values using `?:` (fill-not-overwrite) semantics.

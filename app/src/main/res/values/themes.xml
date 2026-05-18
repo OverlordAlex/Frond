@@ -2,4 +2,11 @@
 <resources>
 
     <style name="Theme.PlantTracker" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.PlantTracker.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/splash_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.PlantTracker</item>
+    </style>
 </resources>

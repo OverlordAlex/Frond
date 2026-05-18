@@ -50,6 +50,9 @@ interface PlantDao {
     @Query("UPDATE plants SET archivedAt = NULL, archiveReason = NULL, archiveCause = NULL, updatedAt = :timestamp WHERE id = :plantId")
     suspend fun unarchivePlant(plantId: Long, timestamp: Long)
 
+    @Query("UPDATE plants SET updatedAt = :now WHERE id = :plantId")
+    suspend fun touchUpdatedAt(plantId: Long, now: Long = System.currentTimeMillis())
+
     @Insert
     suspend fun insertPhoto(photo: PlantPhoto): Long
 
@@ -59,9 +62,45 @@ interface PlantDao {
     @Query("SELECT * FROM locations ORDER BY room ASC, spot ASC")
     fun getAllLocations(): Flow<List<Location>>
 
+    @Query("SELECT * FROM locations ORDER BY room ASC, spot ASC")
+    suspend fun getAllLocationsSnapshot(): List<Location>
+
     @Insert
     suspend fun insertLocation(location: Location): Long
 
-    @Delete
-    suspend fun deleteLocation(location: Location)
+    @androidx.room.Update
+    suspend fun updateLocation(location: Location)
+
+    @Query("SELECT DISTINCT soilType FROM plants WHERE soilType IS NOT NULL ORDER BY soilType ASC")
+    suspend fun getDistinctSoilTypes(): List<String>
+
+    @Query("SELECT DISTINCT outerPotDescription FROM plants WHERE outerPotDescription IS NOT NULL ORDER BY outerPotDescription ASC")
+    suspend fun getDistinctOuterPotDescriptions(): List<String>
+
+    @Query("SELECT * FROM plants WHERE soilType IS NOT NULL")
+    suspend fun getPlantsWithSoilType(): List<Plant>
+
+    @Query("SELECT * FROM plants WHERE outerPotDescription IS NOT NULL")
+    suspend fun getPlantsWithOuterPot(): List<Plant>
+
+    @Query("SELECT DISTINCT potGroupId FROM plants WHERE potGroupId IS NOT NULL ORDER BY potGroupId ASC")
+    suspend fun getDistinctPotGroupIds(): List<String>
+
+    @Query("SELECT * FROM plants WHERE potGroupId = :groupId LIMIT 1")
+    suspend fun getFirstPlantByPotGroup(groupId: String): Plant?
+
+    @Query("SELECT DISTINCT potName FROM plants WHERE potName IS NOT NULL ORDER BY potName ASC")
+    suspend fun getDistinctPotNames(): List<String>
+
+    @Query("SELECT * FROM plants WHERE potName = :potName LIMIT 1")
+    suspend fun getFirstPlantByPotName(potName: String): Plant?
+
+    @Query("SELECT * FROM plants WHERE id = :plantId")
+    suspend fun getPlantById(plantId: Long): Plant?
+
+    @Query("UPDATE locations SET lastRoomMeasuredAt = :timestamp WHERE id = :locationId")
+    suspend fun updateLastRoomMeasuredAt(locationId: Long, timestamp: Long)
+
+    @Query("UPDATE locations SET lastRoomMeasuredAt = :timestamp WHERE room = :room")
+    suspend fun updateLastRoomMeasuredAtByRoom(room: String, timestamp: Long)
 }

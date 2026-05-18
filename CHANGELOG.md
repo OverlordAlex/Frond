@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.0] - 2026-05-02
+
+### v1 readiness: documentation, bug fixes, data export, ProGuard
+**Changes**:
+- Updated all documentation (PRODUCT.md, CODING_STANDARDS.md) to reflect current feature set
+- Added creative TODOs and app identity ideas to PRODUCT.md for future planning
+- Fixed soil moisture unit mismatch: user enters 1-10 scale, API provides 0-100% — now scaled correctly for comparison and display shows "/10" instead of "%"
+- Surfaced care data fetch failures in PlantDetailScreen with warning icon and actionable message
+- Fixed snackbar re-trigger bug in MeasurementScreen (error state not clearing after display)
+- Bulk refetch status message in Settings now auto-clears after 5 seconds
+- Added try/catch to Room TypeConverters for resilient JSON parsing
+- Removed dead code: unused `deleteLocation` DAO method, unused `expanded` state vars with always-true `AnimatedVisibility` wrappers in Report and Species Explorer
+- Cleaned up unused imports across multiple files
+- Improved empty-state text on plant list screen with better hierarchy and guidance
+- Added database backup/export to Settings via SAF file picker
+- Bumped versionName to 1.0.0
+- Enabled R8/ProGuard minification for release builds with rules for Room, Kotlin Serialization, Coil, and ML Kit
+- Documented minSdk 36 (Android 16) requirement and light unit differences (mmol/m²/d vs lux)
+
 ## [0.9.0] - 2026-05-02
 
 ### Species table refactor, multi-language local names, autocomplete, FAB to top bar

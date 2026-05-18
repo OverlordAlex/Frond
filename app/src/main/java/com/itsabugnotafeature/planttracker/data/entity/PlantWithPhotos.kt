@@ -8,5 +8,7 @@ data class PlantWithPhotos(
     @Relation(parentColumn = "speciesId", entityColumn = "id")
     val species: Species,
     @Relation(parentColumn = "id", entityColumn = "plantId")
-    val photos: List<PlantPhoto>
+    val photos: List<PlantPhoto>,
+    @Relation(parentColumn = "id", entityColumn = "plantId")
+    val occupants: List<PlantOccupant>
 )
